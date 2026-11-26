@@ -370,7 +370,6 @@ export default function ReferralCodes({ token }) {
               handleChange("code", event.target.value)
             }
           />
-          <p className="mt-1 text-xs font-semibold text-[#78081c]">Benefit: {liveBenefit}. Codes ending in 1100 keep the existing first-year waiver.</p>
         </div>
 
         {/* EMAIL */}
