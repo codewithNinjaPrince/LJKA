@@ -1432,6 +1432,8 @@ const VyawasthaShulk = () => {
     const firstVyawasthaShulkWaived = Boolean(
         paymentInfo?.firstVyawasthaShulkWaived
     );
+    const referralDiscountAmount = Number(paymentInfo?.referralDiscountAmount || 0);
+    const baseAmount = Number(paymentInfo?.baseAmount || paymentInfo?.amount || 0);
 
     const isPending =
         existingPayment?.paymentStatus === "pending";
@@ -1728,12 +1730,19 @@ const VyawasthaShulk = () => {
                             <div className="mt-5 rounded-xl bg-[var(--ljka-primary-bg)] p-4 text-center">
 
                                 <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ljka-muted)]">
-                                    Annual Vywastha Shulk
+                                    {referralDiscountAmount > 0 ? "Amount to pay" : "Annual Vywastha Shulk"}
                                 </p>
 
                                 <p className="mt-1 text-3xl font-bold text-[var(--ljka-primary)]">
                                     ₹{paymentInfo.amount}
                                 </p>
+
+                                {referralDiscountAmount > 0 && (
+                                    <div className="mt-3 border-t border-[#e4c87b] pt-3 text-xs leading-5 text-[var(--ljka-primary)]">
+                                        <p>Annual fee ₹{baseAmount} − referral discount ₹{referralDiscountAmount}</p>
+                                        <p className="font-bold">Code: {paymentInfo.referralCode}</p>
+                                    </div>
+                                )}
 
                             </div>
                         )}

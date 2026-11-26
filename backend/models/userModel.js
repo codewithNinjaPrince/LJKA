@@ -112,6 +112,13 @@ const userSchema = new mongoose.Schema({
     default: false,
   },
 
+  // Immutable first-payment benefit selected when KYC is completed. The
+  // amount is consumed only when its payment is approved, so a rejected proof
+  // can be submitted again without losing the member's entitlement.
+  firstVyawasthaDiscountAmount: { type: Number, min: 0, default: 0 },
+  firstVyawasthaDiscountReferralCode: { type: String, trim: true, uppercase: true, default: "" },
+  firstVyawasthaDiscountConsumedAt: { type: Date, default: null },
+
   membershipStatus: {
     type: String,
     enum: ["pending", "active", "expired"],

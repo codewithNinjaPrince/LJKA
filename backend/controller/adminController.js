@@ -1174,6 +1174,7 @@ export const listReferrals = async (
             email: "",
             phone: "",
             isActive: true,
+                benefitEligible: false,
             legacy: true,
             createdAt: null,
         };
@@ -1294,6 +1295,7 @@ export const createReferral = async (
 
                 createdBy:
                     req.admin._id,
+                benefitEligible: true,
             });
 
         await audit(req, {

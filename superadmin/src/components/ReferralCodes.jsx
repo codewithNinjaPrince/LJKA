@@ -26,6 +26,16 @@ const isValidEmail = (email) => {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || ""));
 };
 
+const benefitLabel = (code, referral = {}) => {
+  const normalized = upper(code).trim();
+  if (normalized.endsWith("1100")) return "FIRST YEAR FREE";
+  const suffix = normalized.match(/(\d{2})$/);
+  if (suffix && (referral.benefitEligible || referral.createdBy)) {
+    return Number(suffix[1]) > 0 ? `₹${Number(suffix[1])} FIRST-PAYMENT DISCOUNT` : "NO DISCOUNT";
+  }
+  return "NO DISCOUNT";
+};
+
 // -----------------------------
 // Status Badge
 // -----------------------------
@@ -55,6 +65,7 @@ export default function ReferralCodes({ token }) {
   const [selected, setSelected] = useState(null);
   const [users, setUsers] = useState([]);
   const [userSearch, setUserSearch] = useState("");
+  const liveBenefit = benefitLabel(form.code, { benefitEligible: true });
 
   // -----------------------------
   // Load Referral Codes
@@ -348,16 +359,19 @@ export default function ReferralCodes({ token }) {
       >
         {/* REFERRAL CODE */}
 
-        <input
-          required
-          maxLength={32}
-          className="min-w-0 rounded-lg border p-2.5 font-mono uppercase"
-          placeholder="REFERRAL CODE, E.G. LJKA2026"
-          value={form.code}
-          onChange={(event) =>
-            handleChange("code", event.target.value)
-          }
-        />
+        <div>
+          <input
+            required
+            maxLength={32}
+            className="min-w-0 w-full rounded-lg border p-2.5 font-mono uppercase"
+            placeholder="REFERRAL CODE, E.G. PRINCE50"
+            value={form.code}
+            onChange={(event) =>
+              handleChange("code", event.target.value)
+            }
+          />
+          <p className="mt-1 text-xs font-semibold text-[#78081c]">Benefit: {liveBenefit}. Codes ending in 1100 keep the existing first-year waiver.</p>
+        </div>
 
         {/* EMAIL */}
 
@@ -467,6 +481,7 @@ export default function ReferralCodes({ token }) {
               {[
                 "CODE",
                 "LABEL / NAME",
+                "FIRST-PAYMENT BENEFIT",
                 "LINKED CONTACT",
                 "MEMBERS",
                 "STATUS",
@@ -495,6 +510,10 @@ export default function ReferralCodes({ token }) {
 
                 <td className="p-4 uppercase">
                   {upper(referral.label) || "—"}
+                </td>
+
+                <td className="p-4 text-xs font-bold text-[#78081c]">
+                  {benefitLabel(referral.code, referral)}
                 </td>
 
                 <td className="p-4 text-slate-600">

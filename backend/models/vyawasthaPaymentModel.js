@@ -77,6 +77,12 @@ const vyawasthaPaymentSchema = new mongoose.Schema(
       min: 1,
     },
 
+    // Saved with the submission so the approver sees exactly why the member
+    // was asked for this amount even if configuration changes later.
+    baseAmount: { type: Number, min: 1, default: null },
+    referralDiscountAmount: { type: Number, min: 0, default: 0 },
+    referralCode: { type: String, trim: true, uppercase: true, default: "" },
+
     // Mandatory for all NEW payment submissions.
     // Optional at schema level to preserve historical records.
     paymentProof: {

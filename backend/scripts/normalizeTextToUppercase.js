@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import dns from "node:dns";
 import mongoose from "mongoose";
 import connectDB from "../config/mongodb.js";
 import User from "../models/userModel.js";
@@ -14,6 +15,10 @@ import MemberUpdateRequest from "../models/memberUpdateRequestModel.js";
 
 // Use ENV_FILE when executing against a pulled Vercel production environment.
 dotenv.config({ path: process.env.ENV_FILE || ".env" });
+
+// Match the deployed API's resolver configuration so Atlas SRV connection
+// strings work when a local ISP/router resolver blocks SRV lookups.
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const upper = (value) => typeof value === "string" ? value.trim().toUpperCase() : value;
 const upperFields = (document, fields) => {
@@ -42,10 +47,13 @@ const normalizeUpdateRequest = async () => {
   return modified;
 };
 
+const normalizeCollection = (Model, pipeline) =>
+  Model.updateMany({}, pipeline, { updatePipeline: true });
+
 const run = async () => {
   await connectDB();
   const operations = await Promise.all([
-    User.updateMany({}, [{ $set: {
+    normalizeCollection(User, [{ $set: {
       fullName: { $toUpper: { $trim: { input: { $ifNull: ["$fullName", ""] } } } },
       fatherHusbandName: { $toUpper: { $trim: { input: { $ifNull: ["$fatherHusbandName", ""] } } } },
       occupation: { $toUpper: { $trim: { input: { $ifNull: ["$occupation", ""] } } } },
@@ -57,14 +65,14 @@ const run = async () => {
       "address.address": { $toUpper: { $trim: { input: { $ifNull: ["$address.address", ""] } } } },
       "nominee.name": { $toUpper: { $trim: { input: { $ifNull: ["$nominee.name", ""] } } } },
     } }]),
-    Admin.updateMany({}, [{ $set: { fullName: { $toUpper: { $trim: { input: { $ifNull: ["$fullName", ""] } } } } } }]),
-    Sahyog.updateMany({}, [{ $set: { causeOfDeath: { $toUpper: { $trim: { input: { $ifNull: ["$causeOfDeath", ""] } } } }, familyInfo: { $toUpper: { $trim: { input: { $ifNull: ["$familyInfo", ""] } } } }, description: { $toUpper: { $trim: { input: { $ifNull: ["$description", ""] } } } }, address: { $toUpper: { $trim: { input: { $ifNull: ["$address", ""] } } } }, contactName: { $toUpper: { $trim: { input: { $ifNull: ["$contactName", ""] } } } }, "paymentDetails.bankName": { $toUpper: { $trim: { input: { $ifNull: ["$paymentDetails.bankName", ""] } } } }, "paymentDetails.accountHolderName": { $toUpper: { $trim: { input: { $ifNull: ["$paymentDetails.accountHolderName", ""] } } } }, "paymentDetails.accountNumber": { $toUpper: { $trim: { input: { $ifNull: ["$paymentDetails.accountNumber", ""] } } } }, "paymentDetails.ifsc": { $toUpper: { $trim: { input: { $ifNull: ["$paymentDetails.ifsc", ""] } } } }, "paymentDetails.branchName": { $toUpper: { $trim: { input: { $ifNull: ["$paymentDetails.branchName", ""] } } } }, "publicPayment.upiId": { $toUpper: { $trim: { input: { $ifNull: ["$publicPayment.upiId", ""] } } } } } }]),
-    Donation.updateMany({}, [{ $set: { donorName: { $toUpper: { $trim: { input: { $ifNull: ["$donorName", ""] } } } }, transactionId: { $toUpper: { $trim: { input: { $ifNull: ["$transactionId", ""] } } } } } }]),
-    VyawasthaPayment.updateMany({}, [{ $set: { payerName: { $toUpper: { $trim: { input: { $ifNull: ["$payerName", ""] } } } }, utrNumber: { $toUpper: { $trim: { input: { $ifNull: ["$utrNumber", ""] } } } } } }]),
-    Claim.updateMany({}, [{ $set: { deceasedFullName: { $toUpper: { $trim: { input: { $ifNull: ["$deceasedFullName", ""] } } } }, causeOfDeath: { $toUpper: { $trim: { input: { $ifNull: ["$causeOfDeath", ""] } } } }, placeOfDeath: { $toUpper: { $trim: { input: { $ifNull: ["$placeOfDeath", ""] } } } }, description: { $toUpper: { $trim: { input: { $ifNull: ["$description", ""] } } } }, nomineeName: { $toUpper: { $trim: { input: { $ifNull: ["$nomineeName", ""] } } } }, address: { $toUpper: { $trim: { input: { $ifNull: ["$address", ""] } } } }, documentNotes: { $toUpper: { $trim: { input: { $ifNull: ["$documentNotes", ""] } } } }, adminNotes: { $toUpper: { $trim: { input: { $ifNull: ["$adminNotes", ""] } } } } } }]),
-    Contact.updateMany({}, [{ $set: { name: { $toUpper: { $trim: { input: { $ifNull: ["$name", ""] } } } }, subject: { $toUpper: { $trim: { input: { $ifNull: ["$subject", ""] } } } }, message: { $toUpper: { $trim: { input: { $ifNull: ["$message", ""] } } } } } }]),
-    ReferralCode.updateMany({}, [{ $set: { code: { $toUpper: { $trim: { input: { $ifNull: ["$code", ""] } } } }, label: { $toUpper: { $trim: { input: { $ifNull: ["$label", ""] } } } } } }]),
-    SahyogAlert.updateMany({}, [{ $set: { title: { $toUpper: { $trim: { input: { $ifNull: ["$title", ""] } } } }, message: { $toUpper: { $trim: { input: { $ifNull: ["$message", ""] } } } } } }]),
+    normalizeCollection(Admin, [{ $set: { fullName: { $toUpper: { $trim: { input: { $ifNull: ["$fullName", ""] } } } } } }]),
+    normalizeCollection(Sahyog, [{ $set: { causeOfDeath: { $toUpper: { $trim: { input: { $ifNull: ["$causeOfDeath", ""] } } } }, familyInfo: { $toUpper: { $trim: { input: { $ifNull: ["$familyInfo", ""] } } } }, description: { $toUpper: { $trim: { input: { $ifNull: ["$description", ""] } } } }, address: { $toUpper: { $trim: { input: { $ifNull: ["$address", ""] } } } }, contactName: { $toUpper: { $trim: { input: { $ifNull: ["$contactName", ""] } } } }, "paymentDetails.bankName": { $toUpper: { $trim: { input: { $ifNull: ["$paymentDetails.bankName", ""] } } } }, "paymentDetails.accountHolderName": { $toUpper: { $trim: { input: { $ifNull: ["$paymentDetails.accountHolderName", ""] } } } }, "paymentDetails.accountNumber": { $toUpper: { $trim: { input: { $ifNull: ["$paymentDetails.accountNumber", ""] } } } }, "paymentDetails.ifsc": { $toUpper: { $trim: { input: { $ifNull: ["$paymentDetails.ifsc", ""] } } } }, "paymentDetails.branchName": { $toUpper: { $trim: { input: { $ifNull: ["$paymentDetails.branchName", ""] } } } }, "publicPayment.upiId": { $toUpper: { $trim: { input: { $ifNull: ["$publicPayment.upiId", ""] } } } } } }]),
+    normalizeCollection(Donation, [{ $set: { donorName: { $toUpper: { $trim: { input: { $ifNull: ["$donorName", ""] } } } }, transactionId: { $toUpper: { $trim: { input: { $ifNull: ["$transactionId", ""] } } } } } }]),
+    normalizeCollection(VyawasthaPayment, [{ $set: { payerName: { $toUpper: { $trim: { input: { $ifNull: ["$payerName", ""] } } } }, utrNumber: { $toUpper: { $trim: { input: { $ifNull: ["$utrNumber", ""] } } } } } }]),
+    normalizeCollection(Claim, [{ $set: { deceasedFullName: { $toUpper: { $trim: { input: { $ifNull: ["$deceasedFullName", ""] } } } }, causeOfDeath: { $toUpper: { $trim: { input: { $ifNull: ["$causeOfDeath", ""] } } } }, placeOfDeath: { $toUpper: { $trim: { input: { $ifNull: ["$placeOfDeath", ""] } } } }, description: { $toUpper: { $trim: { input: { $ifNull: ["$description", ""] } } } }, nomineeName: { $toUpper: { $trim: { input: { $ifNull: ["$nomineeName", ""] } } } }, address: { $toUpper: { $trim: { input: { $ifNull: ["$address", ""] } } } }, documentNotes: { $toUpper: { $trim: { input: { $ifNull: ["$documentNotes", ""] } } } }, adminNotes: { $toUpper: { $trim: { input: { $ifNull: ["$adminNotes", ""] } } } } } }]),
+    normalizeCollection(Contact, [{ $set: { name: { $toUpper: { $trim: { input: { $ifNull: ["$name", ""] } } } }, subject: { $toUpper: { $trim: { input: { $ifNull: ["$subject", ""] } } } }, message: { $toUpper: { $trim: { input: { $ifNull: ["$message", ""] } } } } } }]),
+    normalizeCollection(ReferralCode, [{ $set: { code: { $toUpper: { $trim: { input: { $ifNull: ["$code", ""] } } } }, label: { $toUpper: { $trim: { input: { $ifNull: ["$label", ""] } } } } } }]),
+    normalizeCollection(SahyogAlert, [{ $set: { title: { $toUpper: { $trim: { input: { $ifNull: ["$title", ""] } } } }, message: { $toUpper: { $trim: { input: { $ifNull: ["$message", ""] } } } } } }]),
   ]);
   const updateRequests = await normalizeUpdateRequest();
   console.log("Uppercase migration completed.");

@@ -2,6 +2,7 @@ import React, {
   useContext,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import { LJKAContext } from "../context/LJKAContext";
@@ -30,6 +31,8 @@ const passwordChecks = {
 const normalizeEmail = (value) =>
   value ? value.replace(/\s+/g, "").toLowerCase() : "";
 
+const FORGOT_PASSWORD_DRAFT_KEY = "ljka_forgot_password_draft";
+
 const ForgotPassword = () => {
   useLayoutEffect(() => {
     document.documentElement.scrollTop = 0;
@@ -51,27 +54,80 @@ const ForgotPassword = () => {
   const [loading, setLoading] = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [otpSentAt, setOtpSentAt] = useState(null);
+  const [hydrated, setHydrated] = useState(false);
+  const previousEmailRef = useRef("");
+
+  // Keep the recovery session in session storage. It survives route changes
+  // and refreshes, but is cleared when the browser session ends. Passwords
+  // and OTP values are deliberately never stored.
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(FORGOT_PASSWORD_DRAFT_KEY);
+      const legacyToken = sessionStorage.getItem("ljka_reset_token");
+      if (saved) {
+        const draft = JSON.parse(saved);
+        const restoredEmail = normalizeEmail(draft.email);
+        setEmail(restoredEmail);
+        setOtpSent(Boolean(draft.otpSent));
+        setOtpVerified(Boolean(draft.otpVerified && (draft.resetToken || legacyToken)));
+        setResetToken(draft.resetToken || legacyToken || "");
+        setOtpSentAt(draft.otpSentAt || null);
+        previousEmailRef.current = restoredEmail;
+      } else if (legacyToken) {
+        setResetToken(legacyToken);
+        setOtpVerified(true);
+      }
+    } catch (error) {
+      console.error("Failed to restore password recovery draft:", error);
+      sessionStorage.removeItem(FORGOT_PASSWORD_DRAFT_KEY);
+      sessionStorage.removeItem("ljka_reset_token");
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
 
   useEffect(() => {
-    if (cooldown <= 0) return undefined;
+    if (!hydrated) return;
+    try {
+      const hasRecoveryState = Boolean(email && (otpSent || otpVerified || resetToken));
+      if (hasRecoveryState) {
+        sessionStorage.setItem(FORGOT_PASSWORD_DRAFT_KEY, JSON.stringify({ email, otpSent, otpVerified, resetToken, otpSentAt }));
+      } else {
+        sessionStorage.removeItem(FORGOT_PASSWORD_DRAFT_KEY);
+      }
+    } catch (error) {
+      console.error("Failed to save password recovery draft:", error);
+    }
+  }, [email, hydrated, otpSent, otpSentAt, otpVerified, resetToken]);
 
-    const timer = setInterval(
-      () => setCooldown((previous) => Math.max(previous - 1, 0)),
-      1000
-    );
+  useEffect(() => {
+    if (!otpSentAt) {
+      setCooldown(0);
+      return undefined;
+    }
+
+    const updateCooldown = () => setCooldown(Math.max(60 - Math.floor((Date.now() - otpSentAt) / 1000), 0));
+    updateCooldown();
+    const timer = setInterval(updateCooldown, 1000);
 
     return () => clearInterval(timer);
-  }, [cooldown]);
+  }, [otpSentAt]);
 
   useEffect(() => {
+    if (!hydrated) return;
+    const normalizedEmail = normalizeEmail(email);
+    if (previousEmailRef.current === normalizedEmail) return;
+    previousEmailRef.current = normalizedEmail;
     setOtp("");
     setOtpSent(false);
     setOtpVerified(false);
     setResetToken("");
     setPassword("");
     setConfirmPassword("");
+    setOtpSentAt(null);
     sessionStorage.removeItem("ljka_reset_token");
-  }, [email]);
+  }, [email, hydrated]);
 
   const passwordScore = Object.values(passwordChecks).filter((check) =>
     check(password)
@@ -104,6 +160,7 @@ const ForgotPassword = () => {
       setOtpSent(true);
       setOtpVerified(false);
       setResetToken("");
+      setOtpSentAt(Date.now());
       setCooldown(60);
       toastSuccess("Password reset code sent to your email 📩");
     } catch (error) {
@@ -213,6 +270,7 @@ const ForgotPassword = () => {
       }
 
       sessionStorage.removeItem("ljka_reset_token");
+      sessionStorage.removeItem(FORGOT_PASSWORD_DRAFT_KEY);
       toastSuccess("Password changed successfully. Please login.");
 
       setTimeout(() => {

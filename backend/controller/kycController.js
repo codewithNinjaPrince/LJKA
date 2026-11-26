@@ -4,6 +4,7 @@ import generateMemberId from "../utils/generateMemberId.js";
 import ReferralCode from "../models/referralCodeModel.js";
 import { getMembershipExpiryAt } from "../utils/membershipExpiry.js";
 import { ensureLegacyReferralCodes } from "../utils/legacyReferrals.js";
+import { getReferralBenefit } from "../utils/referralBenefits.js";
 
 const submitKYC = async (req, res) => {
     try {
@@ -270,15 +271,14 @@ const submitKYC = async (req, res) => {
             ? await ReferralCode.findOne({
                 code: finalReferralCode,
                 isActive: true,
-            }).select("_id code")
+            }).select("_id code createdBy benefitEligible")
             : null;
 
-        // Only an active code created in the referral-code administration
-        // list can grant the *1100 first-year membership benefit.
         const validReferralCode = Boolean(referral);
-        const qualifiesForMembership = Boolean(
-            validReferralCode && referral.code.endsWith("1100")
-        );
+        const referralBenefit = validReferralCode
+            ? getReferralBenefit(referral)
+            : getReferralBenefit(null);
+        const qualifiesForMembership = referralBenefit.fullWaiver;
 
         if (!validReferralCode) {
             finalReferralCode = "AY92";
@@ -286,7 +286,7 @@ const submitKYC = async (req, res) => {
             const defaultReferral = await ReferralCode.findOne({
                 code: finalReferralCode,
                 isActive: true,
-            }).select("_id code");
+            }).select("_id code createdBy benefitEligible");
 
             if (!defaultReferral) {
                 return res.status(500).json({
@@ -380,6 +380,13 @@ const submitKYC = async (req, res) => {
         // UPDATE USER
         // ==========================================
         user.referralCode = finalReferralCode;
+        user.firstVyawasthaDiscountAmount = referralBenefit.discountAmount;
+        user.firstVyawasthaDiscountReferralCode = referralBenefit.discountAmount
+            ? referralBenefit.code
+            : "";
+        user.firstVyawasthaDiscountConsumedAt = qualifiesForMembership
+            ? new Date()
+            : null;
 
         user.fatherHusbandName = fatherHusbandName.trim().toUpperCase();
         user.aadhaar = aadhaar.trim();
@@ -426,6 +433,8 @@ const submitKYC = async (req, res) => {
             user.membershipStatus = "active";
             user.membershipPaymentStatus = "paid";
             user.firstVyawasthaShulkWaived = true;
+            user.firstVyawasthaDiscountAmount = 0;
+            user.firstVyawasthaDiscountReferralCode = "";
             user.membershipStartDate = user.kycCompletedAt;
             user.membershipExpiresAt = getMembershipExpiryAt(user.kycCompletedAt);
             user.membershipRenewalReminderSentAt = null;
@@ -467,6 +476,7 @@ const submitKYC = async (req, res) => {
                 membershipStatus: user.membershipStatus,
                 membershipPaymentStatus: user.membershipPaymentStatus,
                 firstVyawasthaShulkWaived: user.firstVyawasthaShulkWaived,
+                firstVyawasthaDiscountAmount: user.firstVyawasthaDiscountAmount,
                 membershipStartDate: user.membershipStartDate,
                 membershipExpiresAt: user.membershipExpiresAt,
             },

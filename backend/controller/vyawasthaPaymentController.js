@@ -19,6 +19,21 @@ const ANNUAL_VYAWASTHA_AMOUNT = Number(
 // very short or obviously invalid values.
 const UTR_REGEX = /^[A-Z0-9][A-Z0-9\-/:._]{5,31}$/i;
 
+const getPayableAmount = (user) => {
+  const configuredDiscount = Number(user?.firstVyawasthaDiscountAmount || 0);
+  const eligible = !user?.firstVyawasthaShulkWaived && !user?.firstVyawasthaDiscountConsumedAt;
+  const discountAmount = eligible
+    ? Math.min(Math.max(configuredDiscount, 0), ANNUAL_VYAWASTHA_AMOUNT)
+    : 0;
+
+  return {
+    baseAmount: ANNUAL_VYAWASTHA_AMOUNT,
+    referralDiscountAmount: discountAmount,
+    amount: Math.max(ANNUAL_VYAWASTHA_AMOUNT - discountAmount, 0),
+    referralCode: discountAmount ? user?.firstVyawasthaDiscountReferralCode || "" : "",
+  };
+};
+
 
 // ============================================================
 // GET PAYMENT INFORMATION
@@ -29,7 +44,7 @@ export const getVyawasthaPaymentInfo = async (req, res) => {
   try {
     const user = await User.findById(req.userId)
       .select(
-        "fullName memberId email mobile address membershipPaymentStatus membershipExpiresAt firstVyawasthaShulkWaived"
+        "fullName memberId email mobile address membershipPaymentStatus membershipExpiresAt firstVyawasthaShulkWaived firstVyawasthaDiscountAmount firstVyawasthaDiscountReferralCode firstVyawasthaDiscountConsumedAt"
       )
       .lean();
 
@@ -40,6 +55,7 @@ export const getVyawasthaPaymentInfo = async (req, res) => {
       });
     }
 
+    const payable = getPayableAmount(user);
     const payments = await VyawasthaPayment.find({
       userId: user._id,
       financialYear: "2026-27",
@@ -52,6 +68,9 @@ export const getVyawasthaPaymentInfo = async (req, res) => {
       payerName: payment.payerName,
       utrNumber: payment.utrNumber,
       amount: payment.amount,
+      baseAmount: payment.baseAmount || payment.amount,
+      referralDiscountAmount: payment.referralDiscountAmount || 0,
+      referralCode: payment.referralCode || "",
       paymentStatus: payment.paymentStatus,
       createdAt: payment.createdAt,
       verifiedAt: payment.verifiedAt,
@@ -62,7 +81,7 @@ export const getVyawasthaPaymentInfo = async (req, res) => {
       success: true,
 
       payment: {
-        amount: ANNUAL_VYAWASTHA_AMOUNT,
+        ...payable,
 
         qrUrl: "/img/vyawastha-shulk-qr.png",
 
@@ -380,11 +399,19 @@ export const submitVyawasthaPayment = async (req, res) => {
     // CREATE PAYMENT
     // --------------------------------------------------------
 
+    const payable = getPayableAmount(user);
+    if (payable.amount < 1) {
+      return res.status(422).json({ success: false, message: "This referral benefit needs administrator review before payment can be submitted." });
+    }
+
     const payment = await VyawasthaPayment.create({
       userId: user._id,
       payerName: payerName.toUpperCase(),
       utrNumber,
-      amount: ANNUAL_VYAWASTHA_AMOUNT,
+      amount: payable.amount,
+      baseAmount: payable.baseAmount,
+      referralDiscountAmount: payable.referralDiscountAmount,
+      referralCode: payable.referralCode,
       paymentProof,
       paymentStatus: "pending",
       paymentFor: "vyawastha_annual",
@@ -604,6 +631,9 @@ export const verifyVyawasthaPayment = async (
     user.membershipStatus = "active";
     user.membershipStartDate = verifiedAt;
     user.membershipExpiresAt = membershipExpiresAt;
+    if (payment.referralDiscountAmount > 0 && !user.firstVyawasthaDiscountConsumedAt) {
+      user.firstVyawasthaDiscountConsumedAt = verifiedAt;
+    }
 
     await user.save();
 
