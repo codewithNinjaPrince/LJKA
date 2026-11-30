@@ -1434,6 +1434,12 @@ const VyawasthaShulk = () => {
     );
     const referralDiscountAmount = Number(paymentInfo?.referralDiscountAmount || 0);
     const baseAmount = Number(paymentInfo?.baseAmount || paymentInfo?.amount || 0);
+    const paymentAmount = Number(paymentInfo?.amount || 0);
+    const paymentQr = paymentAmount === 251
+        ? "/img/251 QR.jpeg"
+        : referralDiscountAmount === 50
+            ? "/img/201 QR.jpeg"
+            : "/img/Lakhdatar QR.jpeg";
 
     const isPending =
         existingPayment?.paymentStatus === "pending";
@@ -1718,7 +1724,7 @@ const VyawasthaShulk = () => {
                         <div className="mt-6 flex justify-center rounded-2xl border bg-white p-5">
 
                             <img
-                                src="/img/265 QR.jpeg"
+                                src={paymentQr}
                                 alt="Vywastha Shulk Payment QR Code"
                                 className="h-64 w-64 object-contain sm:h-72 sm:w-72"
                             />
@@ -1749,7 +1755,7 @@ const VyawasthaShulk = () => {
 
 
                         <a
-                            href="/img/265 QR.jpeg"
+                            href={paymentQr}
                             download="LJKA-Vywastha-Shulk-QR.jpeg"
                             className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--ljka-primary)] px-5 py-3 text-sm font-bold text-white transition hover:bg-[var(--ljka-primary-dark)]"
                         >
