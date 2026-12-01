@@ -6,7 +6,7 @@ import { upper } from "../utils/displayText";
 
 const SahyogDetails = () => {
   const { backendUrl } = useContext(LJKAContext); const { id } = useParams(); const [item, setItem] = useState(null); const [amount, setAmount] = useState(""); const [message, setMessage] = useState("");
-  useEffect(() => { fetch(`${backendUrl}/api/public/sahyog/${id}`).then((r) => r.ok ? r.json() : Promise.reject()).then((data) => setItem(data.sahyog)).catch(() => setMessage("This Sahyog case is unavailable.")); }, [backendUrl, id]);
+  useEffect(() => { fetch(`${backendUrl}/api/public/sahyog/${id}?_=${Date.now()}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : Promise.reject()).then((data) => setItem(data.sahyog)).catch(() => setMessage("This Sahyog case is unavailable.")); }, [backendUrl, id]);
   const donate = async (event) => { event.preventDefault(); setMessage(""); try { const response = await fetch(`${backendUrl}/api/public/sahyog/${id}/donations`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: Number(amount) }) }); const data = await response.json(); setMessage(data.message || "Your request could not be recorded."); } catch { setMessage("Unable to record your donation request right now."); } };
   if (!item) return <main className="min-h-screen bg-[var(--ljka-bg)] px-5 py-16 text-center text-[var(--ljka-muted)]">{message || "Loading Sahyog case…"}</main>;
   const target = item.targetAmount; const received = item.donationSummary.amount; const progress = target ? Math.min(100, Math.round((received / target) * 100)) : 0;

@@ -21,7 +21,8 @@ import { LJKAContext } from "../context/LJKAContext";
 import locationData from "../data/india/locationData.json";
 import { upper } from "../utils/displayText";
 
-const DONATION_CACHE_TTL_MS = 0;
+// This Map is intentionally in-memory only. It speeds up navigation inside an
+// open tab; it is never used to skip the live API revalidation below.
 const donationResponseCache = new Map();
 
 const CompactDetail = ({ label, value }) => (
@@ -81,7 +82,7 @@ const SahyogDonations = () => {
         const controller = new AbortController();
 
         fetch(
-            `${backendUrl}/api/public/sahyog/${sahyogId}/donor-summary`,
+            `${backendUrl}/api/public/sahyog/${sahyogId}/donor-summary?_=${Date.now()}`,
             { signal: controller.signal, cache: "no-store" }
         )
             .then(async (response) => {
@@ -171,19 +172,17 @@ const SahyogDonations = () => {
 
         const cached = donationResponseCache.get(queryKey);
 
-        if (
-            cached &&
-            Date.now() - cached.createdAt < DONATION_CACHE_TTL_MS
-        ) {
+        const hasCachedResponse = Boolean(cached);
+
+        if (hasCachedResponse) {
             setDonations(cached.data);
             setPagination(cached.pagination);
             setError("");
             setLoading(false);
-            return;
         }
 
         try {
-            setLoading(true);
+            setLoading(!hasCachedResponse);
             setError("");
 
             const params = new URLSearchParams();
@@ -215,6 +214,10 @@ const SahyogDonations = () => {
                     params.append(key, value.trim());
                 }
             });
+
+            // Makes refreshes and route revisits request the latest public
+            // donation data even if a proxy has retained an old response.
+            params.append("_", String(Date.now()));
 
             const response = await fetch(
                 `${backendUrl}/api/public/sahyog/donations?${params.toString()}`,
@@ -326,12 +329,16 @@ const SahyogDonations = () => {
                 err
             );
 
-            setDonations([]);
+            if (!hasCachedResponse) {
+                setDonations([]);
+            }
 
-            setError(
-                err.message ||
-                "Unable to load donations. Please try again."
-            );
+            if (!hasCachedResponse) {
+                setError(
+                    err.message ||
+                    "Unable to load donations. Please try again."
+                );
+            }
         } finally {
             if (requestId === requestIdRef.current) {
                 setLoading(false);

@@ -22,7 +22,8 @@ import { LJKAContext } from "../context/LJKAContext";
 import locationData from "../data/india/locationData.json";
 import { upper } from "../utils/displayText";
 
-const SAHYOG_CACHE_TTL_MS = 0;
+// Kept only for the lifetime of this open tab. Cached content renders at once
+// on a route revisit, then every request below revalidates it from the API.
 const sahyogResponseCache = new Map();
 
 const SahyogLateMembers = () => {
@@ -138,19 +139,17 @@ const SahyogLateMembers = () => {
 
     const cached = sahyogResponseCache.get(queryKey);
 
-    if (
-      cached &&
-      Date.now() - cached.createdAt < SAHYOG_CACHE_TTL_MS
-    ) {
+    const hasCachedResponse = Boolean(cached);
+
+    if (hasCachedResponse) {
       setCases(cached.data);
       setPagination(cached.pagination);
       setError("");
       setLoading(false);
-      return;
     }
 
     try {
-      setLoading(true);
+      setLoading(!hasCachedResponse);
       setError("");
 
       const query = new URLSearchParams();
@@ -170,6 +169,10 @@ const SahyogLateMembers = () => {
           query.append(key, value.trim());
         }
       });
+
+      // Ensure a manual browser refresh cannot be satisfied by an intermediary
+      // cache with an older public case list.
+      query.append("_", String(Date.now()));
 
       const response = await fetch(
         `${backendUrl}/api/public/sahyog?${query.toString()}`,
@@ -248,12 +251,16 @@ const SahyogLateMembers = () => {
         err
       );
 
-      setCases([]);
+      if (!hasCachedResponse) {
+        setCases([]);
+      }
 
-      setError(
-        err.message ||
-        "Unable to load Sahyog cases. Please try again."
-      );
+      if (!hasCachedResponse) {
+        setError(
+          err.message ||
+          "Unable to load Sahyog cases. Please try again."
+        );
+      }
     } finally {
       if (requestId === requestIdRef.current) {
         setLoading(false);

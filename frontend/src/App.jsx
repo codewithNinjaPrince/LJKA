@@ -1,33 +1,34 @@
-import { useContext, useEffect } from "react";
+import { lazy, Suspense, useContext, useEffect } from "react";
 import { Routes, Route, useLocation, Navigate, } from "react-router-dom";
 import { LJKAContext } from "./context/LJKAContext";
 import PublicLayout from "./layouts/PublicLayout";
 import UserLayout from "./layouts/UserLayout";
 import Home from "./pages/Home";
-import AboutUs from "./pages/AboutUs";
-import Contact from "./pages/Contact";
-import Login from "./pages/Login";
-import Niyamawali from "./pages/Niyamawali";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import Register from "./pages/Register";
-import SahyogList from "./pages/SahyogList";
-import SahyogDetails from "./pages/SahyogDetails";
-import SahyogDonations from "./pages/SahyogDonations";
-import SahyogLateMembers from "./pages/SahyogLateMembers";
-import TermsConditions from "./pages/TermsConditions";
-import UserList from "./pages/UserList";
-import VyawasthaList from "./pages/VyawasthaList";
-import ForgotPassword from "./pages/ForgotPassword";
-import KYC from "./pages/KYC";
-import ViewProfile from "./pages/user/ViewProfile";
-import DownloadIdCard from "./pages/user/DownloadIdCard";
-import UpdatePassword from "./pages/user/UpdatePassword";
-import ViewKanyadanSahyog from "./pages/user/ViewKanyadanSahyog";
-import UploadKanyadan from "./pages/user/UploadKanyadan";
-import ViewAllSahyog from "./pages/user/ViewAllSahyog";
-import UploadSahyog from "./pages/user/UploadSahyog";
-import RaiseClaim from "./pages/user/RaiseClaim";
-import VyawasthaShulk from "./pages/user/VyawasthaShulk";
+
+const AboutUs = lazy(() => import("./pages/AboutUs"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Login = lazy(() => import("./pages/Login"));
+const Niyamawali = lazy(() => import("./pages/Niyamawali"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const Register = lazy(() => import("./pages/Register"));
+const SahyogList = lazy(() => import("./pages/SahyogList"));
+const SahyogDetails = lazy(() => import("./pages/SahyogDetails"));
+const SahyogDonations = lazy(() => import("./pages/SahyogDonations"));
+const SahyogLateMembers = lazy(() => import("./pages/SahyogLateMembers"));
+const TermsConditions = lazy(() => import("./pages/TermsConditions"));
+const UserList = lazy(() => import("./pages/UserList"));
+const VyawasthaList = lazy(() => import("./pages/VyawasthaList"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const KYC = lazy(() => import("./pages/KYC"));
+const ViewProfile = lazy(() => import("./pages/user/ViewProfile"));
+const DownloadIdCard = lazy(() => import("./pages/user/DownloadIdCard"));
+const UpdatePassword = lazy(() => import("./pages/user/UpdatePassword"));
+const ViewKanyadanSahyog = lazy(() => import("./pages/user/ViewKanyadanSahyog"));
+const UploadKanyadan = lazy(() => import("./pages/user/UploadKanyadan"));
+const ViewAllSahyog = lazy(() => import("./pages/user/ViewAllSahyog"));
+const UploadSahyog = lazy(() => import("./pages/user/UploadSahyog"));
+const RaiseClaim = lazy(() => import("./pages/user/RaiseClaim"));
+const VyawasthaShulk = lazy(() => import("./pages/user/VyawasthaShulk"));
 
 const AuthRoute = ({ children }) => {
   const { token, user, appLoading } = useContext(LJKAContext);
@@ -107,6 +108,7 @@ const App = () => {
   }, [pathname]);
 
   return (
+    <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[var(--ljka-bg)] text-sm font-medium text-[var(--ljka-muted)]">Loading…</div>}>
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
@@ -177,6 +179,7 @@ const App = () => {
 
       </Route>
     </Routes>
+    </Suspense>
   );
 };
 

@@ -19,7 +19,9 @@ import {
 import { LJKAContext } from "../context/LJKAContext";
 import locationData from "../data/india/locationData.json";
 
-const DIRECTORY_CACHE_TTL_MS = 0;
+// This cache exists only while the current tab stays open. It makes back/forward
+// navigation immediate, but is never treated as authoritative: every visit still
+// revalidates against the API below. A browser refresh starts with an empty Map.
 const directoryResponseCache = new Map();
 
 const UserList = ({ paidVyawastha = false }) => {
@@ -153,16 +155,17 @@ const UserList = ({ paidVyawastha = false }) => {
     const requestId = ++requestIdRef.current;
     const cached = directoryResponseCache.get(queryKey);
 
-    if (cached && Date.now() - cached.createdAt < DIRECTORY_CACHE_TTL_MS) {
+    const hasCachedResponse = Boolean(cached);
+
+    if (hasCachedResponse) {
       setMembers(cached.data);
       setPagination(cached.pagination);
       setError("");
       setLoading(false);
-      return;
     }
 
     try {
-      setLoading(true);
+      setLoading(!hasCachedResponse);
       setError("");
 
       const params = new URLSearchParams();
@@ -184,6 +187,11 @@ const UserList = ({ paidVyawastha = false }) => {
           }
         }
       );
+
+      // Defend against intermediary caches as well as the browser cache. This
+      // value is deliberately excluded from queryKey, so it never fragments the
+      // in-memory navigation cache.
+      params.append("_", String(Date.now()));
 
       const response = await fetch(
         `${backendUrl}/api/members${paidVyawastha ? "/vyawastha-paid" : ""}?${params.toString()}`,
@@ -226,12 +234,18 @@ const UserList = ({ paidVyawastha = false }) => {
         err
       );
 
-      setMembers([]);
+      if (!hasCachedResponse) {
+        setMembers([]);
+      }
 
-      setError(
-        err.message ||
-        paidVyawastha ? "Unable to load paid Vyawastha members. Please try again." : "Unable to load members. Please try again."
-      );
+      if (!hasCachedResponse) {
+        setError(
+          err.message ||
+          (paidVyawastha
+            ? "Unable to load paid Vyawastha members. Please try again."
+            : "Unable to load members. Please try again.")
+        );
+      }
     } finally {
       if (requestId === requestIdRef.current) {
         setLoading(false);
