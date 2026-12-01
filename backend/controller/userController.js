@@ -240,24 +240,7 @@ const registerUser = async (req, res) => {
       });
     }
 
-    // 7. EMAIL OTP VERIFICATION
-
-    const emailOtp = await EmailOtp.findOne({
-      email: normalizedEmail,
-      purpose: "registration",
-      verified: true,
-      expiresAt: { $gt: new Date() },
-    });
-
-    if (!emailOtp) {
-      return res.status(400).json({
-        success: false,
-        code: "EMAIL_NOT_VERIFIED",
-        message: "Please verify your email with OTP first",
-      });
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);  // 8. HASH PASSWORD
+    const hashedPassword = await bcrypt.hash(password, 10);
 
     // 9. CREATE USER
 
@@ -271,15 +254,6 @@ const registerUser = async (req, res) => {
     });
 
     await newUser.save();
-
-    // 10. DELETE USED OTP
-
-    await EmailOtp.deleteOne({
-      email: normalizedEmail,
-      purpose: "registration",
-    });
-
-    // 11. SUCCESS
 
     return res.status(201).json({
       success: true,

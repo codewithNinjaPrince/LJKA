@@ -1,7 +1,7 @@
-import React, { useContext, useEffect, useLayoutEffect, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useState } from "react";
 import { LJKAContext } from "../context/LJKAContext";
 import axios from "axios";
-import { FaEye, FaEyeSlash, FaCheckCircle, FaShieldAlt } from "react-icons/fa";
+import { FaEye, FaEyeSlash, FaShieldAlt } from "react-icons/fa";
 import { toastError, toastSuccess, toastInfo } from "../utils/toast";
 
 const SIGNUP_STORAGE_KEY = "ljka_signup_draft";
@@ -33,10 +33,6 @@ const Register = () => {
   }, []);
 
   const [loading, setLoading] = useState(false);
-  const [otpLoading, setOtpLoading] = useState(false);
-
-  const [cooldown, setCooldown] = useState(0);
-
   const [agreeTerms, setAgreeTerms] = useState(false);
 
   const { setToken, setUser, navigate, backendUrl } = useContext(LJKAContext);
@@ -45,10 +41,6 @@ const Register = () => {
   const [email, setEmail] = useState("");
   const [mobile, setMobile] = useState("");
 
-  const [otp, setOtp] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpVerified, setOtpVerified] = useState(false);
-
   const [hydrated, setHydrated] = useState(false);
 
   const [password, setPassword] = useState("");
@@ -56,8 +48,6 @@ const Register = () => {
 
   const [showPass, setShowPass] = useState(false);
   const [showPass2, setShowPass2] = useState(false);
-
-  const [otpSentAt, setOtpSentAt] = useState(null);
 
   const passwordScore = getPasswordScore(password);
 
@@ -81,24 +71,7 @@ const Register = () => {
       setEmail(restoredData.email || "");
       setMobile(restoredData.mobile || "");
 
-      setOtpSent(!!restoredData.otpSent);
-      setOtpVerified(!!restoredData.otpVerified);
-
       setAgreeTerms(!!restoredData.agreeTerms);
-
-      if (restoredData.otpSentAt) {
-        setOtpSentAt(restoredData.otpSentAt);
-
-        const elapsed = Math.floor(
-          (Date.now() - restoredData.otpSentAt) / 1000
-        );
-
-        const remaining = Math.max(60 - elapsed, 0);
-
-        setCooldown(remaining);
-      } else {
-        setCooldown(0);
-      }
     }
 
     setHydrated(true);
@@ -113,9 +86,6 @@ const Register = () => {
       fullName,
       email,
       mobile,
-      otpSent,
-      otpVerified,
-      otpSentAt,
       agreeTerms,
     };
 
@@ -124,179 +94,9 @@ const Register = () => {
     fullName,
     email,
     mobile,
-    otpSent,
-    otpVerified,
-    otpSentAt,
     agreeTerms,
     hydrated,
   ]);
-
-  /* ---------------- OTP COOLDOWN ---------------- */
-
-  useEffect(() => {
-    if (!otpSentAt) {
-      setCooldown(0);
-      return;
-    }
-
-    const updateCooldown = () => {
-      const elapsed = Math.floor((Date.now() - otpSentAt) / 1000);
-      const remaining = Math.max(60 - elapsed, 0);
-
-      setCooldown(remaining);
-    };
-
-    updateCooldown();
-
-    const timer = setInterval(updateCooldown, 1000);
-
-    return () => clearInterval(timer);
-  }, [otpSentAt]);
-
-  /* ---------------- EMAIL CHANGE ---------------- */
-
-  useEffect(() => {
-    if (!hydrated) return;
-
-    /*
-      Only reset OTP verification if the user actually
-      changes the email after the draft has been restored.
-    */
-
-    const saved = localStorage.getItem(SIGNUP_STORAGE_KEY);
-
-    if (!saved) return;
-
-    try {
-      const data = JSON.parse(saved);
-
-      if (data.email && normalizeEmail(data.email) !== normalizeEmail(email)) {
-        setOtp("");
-        setOtpSent(false);
-        setOtpVerified(false);
-        setOtpSentAt(null);
-        setCooldown(0);
-      }
-    } catch {
-      // Ignore malformed draft
-    }
-  }, [email, hydrated]);
-
-  /* ---------------- SEND OTP ---------------- */
-
-  const sendOtp = async () => {
-    if (!fullName.trim()) {
-      toastError("Full Name is required");
-      return;
-    }
-
-    if (fullName.trim().length < 3) {
-      toastError("Please enter a valid full name");
-      return;
-    }
-
-    const normalized = normalizeEmail(email);
-
-    if (!normalized) {
-      toastError("Email is required");
-      return;
-    }
-
-    if (!isValidEmail(normalized)) {
-      toastError("Please enter a valid email address");
-      return;
-    }
-
-    if (!isValidMobile(mobile)) {
-      toastError("Please enter a valid 10 digit mobile number");
-      return;
-    }
-
-    if (cooldown > 0) return;
-
-    try {
-      setOtpLoading(true);
-
-      await axios.post(`${backendUrl}/api/user/send-otp`, {
-        email: normalized,
-        mobile,
-        purpose: "registration",
-      });
-
-      const now = Date.now();
-
-      setOtp("");
-      setOtpVerified(false);
-      setOtpSent(true);
-      setOtpSentAt(now);
-      setCooldown(60);
-
-      toastSuccess("Verification code sent to your email 📩");
-    } catch (err) {
-      toastError(
-        err?.response?.data?.message ||
-        "Unable to send verification code"
-      );
-    } finally {
-      setOtpLoading(false);
-    }
-  };
-
-  /* ---------------- VERIFY OTP ---------------- */
-
-  const verifyOtp = async (code) => {
-    const codeToVerify = code ?? otp;
-
-    if (!codeToVerify) {
-      toastError("Please enter the verification code");
-      return;
-    }
-
-    if (!/^\d{6}$/.test(codeToVerify)) {
-      toastError("Verification code must be 6 digits");
-      return;
-    }
-
-    try {
-      setLoading(true);
-
-      const normalized = normalizeEmail(email);
-
-      const res = await axios.post(`${backendUrl}/api/user/verify-otp`, {
-        email: normalized,
-        otp: codeToVerify,
-        purpose: "registration",
-      });
-
-      if (!res.data.success) {
-        toastError(res.data.message || "Invalid verification code");
-        setOtpVerified(false);
-        return;
-      }
-
-      setOtpVerified(true);
-
-      toastSuccess("Email verified successfully ✅");
-    } catch (err) {
-      toastError(
-        err?.response?.data?.message || "Verification failed"
-      );
-
-      setOtpVerified(false);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  /* ---------------- AUTO VERIFY OTP ---------------- */
-
-  useEffect(() => {
-    if (otp.length === 6 && !otpVerified && !loading) {
-      verifyOtp(otp);
-    }
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [otp]);
 
   /* ---------------- SUBMIT REGISTRATION ---------------- */
 
@@ -329,11 +129,6 @@ const Register = () => {
 
     if (!isValidMobile(mobile)) {
       toastError("Please enter a valid 10 digit mobile number");
-      return;
-    }
-
-    if (!otpVerified) {
-      toastError("Please verify your email with the OTP first");
       return;
     }
 
@@ -416,7 +211,7 @@ const Register = () => {
 
           return;
         }
-      } catch (autoLoginErr) {
+      } catch {
         // Auto-login failed; user can login manually.
       }
 
@@ -438,20 +233,6 @@ const Register = () => {
 
       if (response?.data?.code === "MOBILE_EXISTS") {
         toastError("This mobile number has already been registered. Please use a different number or contact LJKA.");
-        return;
-      }
-
-      if (response?.data?.code === "EMAIL_NOT_VERIFIED") {
-        toastError(
-          "Your verification expired. Please verify your email again"
-        );
-
-        setOtpSent(false);
-        setOtpVerified(false);
-        setOtp("");
-        setOtpSentAt(null);
-        setCooldown(0);
-
         return;
       }
 
@@ -498,7 +279,7 @@ const Register = () => {
                   </p>
 
                   <p className="text-xs text-[var(--ljka-muted)]">
-                    Email verification protects your account.
+                    Your email is used for account communication.
                   </p>
                 </div>
               </div>
@@ -556,7 +337,7 @@ const Register = () => {
             </h2>
 
             <p className="mt-1 text-sm text-[var(--ljka-muted)]">
-              Verify your email and create a secure LJKA account.
+              Create a secure LJKA account.
             </p>
           </div>
 
@@ -613,73 +394,6 @@ const Register = () => {
                 required
               />
             </div>
-
-            {!otpVerified && (
-              <button
-                type="button"
-                onClick={sendOtp}
-                disabled={otpLoading || cooldown > 0}
-                className="ljka-gold-btn"
-              >
-                {otpLoading ? (
-                  <>
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--ljka-primary)] border-t-transparent" />
-                    Sending...
-                  </>
-                ) : cooldown > 0 ? (
-                  `Resend in ${cooldown}s`
-                ) : otpSent ? (
-                  "Resend OTP"
-                ) : (
-                  "Send Verification Code"
-                )}
-              </button>
-            )}
-
-            {otpSent && !otpVerified && (
-              <div className="rounded-xl border border-[var(--ljka-gold)]/30 bg-[#faf8f1] p-4">
-                <label className="ljka-label">
-                  6-Digit Verification Code <span className="text-red-500">*</span>
-                </label>
-
-                <input
-                  value={otp}
-                  onChange={(e) =>
-                    setOtp(
-                      e.target.value
-                        .replace(/\D/g, "")
-                        .slice(0, 6)
-                    )
-                  }
-                  placeholder="000000"
-                  inputMode="numeric"
-                  maxLength={6}
-                  disabled={loading}
-                  className="ljka-input text-center text-xl tracking-[7px]"
-                  required
-                />
-
-                <button
-                  type="button"
-                  onClick={() => verifyOtp(otp)}
-                  disabled={loading || otp.length !== 6}
-                  className="mt-3 w-full rounded-lg bg-[var(--ljka-primary)] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#102b45] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {loading ? "Verifying..." : "Verify OTP"}
-                </button>
-
-                <p className="mt-2 text-center text-[11px] text-gray-500">
-                  Verification will also happen automatically after 6 digits.
-                </p>
-              </div>
-            )}
-
-            {otpVerified && (
-              <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
-                <FaCheckCircle />
-                Email verified successfully
-              </div>
-            )}
 
             <div>
               <label className="ljka-label">
@@ -807,7 +521,7 @@ const Register = () => {
             </label>
 
             <button
-              disabled={loading || !otpVerified}
+              disabled={loading}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--ljka-primary)] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#102b45] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? (
