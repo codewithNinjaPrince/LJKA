@@ -44,6 +44,9 @@ const Navbar = ({ memberPortal = false, kycLocked = false }) => {
     isAuthenticated &&
     isKYCPage &&
     !user?.kycCompleted;
+  const paymentRequired =
+    Boolean(user?.kycCompleted) &&
+    user?.membershipPaymentStatus !== "paid";
 
   const showAuthenticatedNavbar =
     isAuthenticated &&
@@ -55,6 +58,11 @@ const Navbar = ({ memberPortal = false, kycLocked = false }) => {
   const links = memberPortal ? MEMBER_NAV_LINKS : NAV_LINKS;
   const isBeneficiaryRestrictedLink = (path) =>
     user?.sahyogBeneficiary && ["/user/upload-sahyog", "/user/raise-claim"].includes(path);
+  const isPaymentRestrictedLink = (path) =>
+    paymentRequired && path !== "/user/vyawastha-shulk";
+  const memberHomePath = paymentRequired
+    ? "/user/vyawastha-shulk"
+    : "/user/view-profile";
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
@@ -79,7 +87,7 @@ const Navbar = ({ memberPortal = false, kycLocked = false }) => {
             {/* BRAND */}
             <button
               type="button"
-              onClick={() => navigate(memberPortal ? "/user/view-profile" : "/")}
+              onClick={() => navigate(memberPortal ? memberHomePath : "/")}
               className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden text-left lg:flex-none lg:overflow-visible"
             >
               <img
@@ -111,7 +119,7 @@ const Navbar = ({ memberPortal = false, kycLocked = false }) => {
                     key={path}
                     to={path}
                     className={({ isActive }) =>
-                      `relative whitespace-nowrap rounded-lg px-2.5 py-2.5 text-[12px] font-semibold transition-all xl:px-3 xl:text-[13px] ${kycLocked || isBeneficiaryRestrictedLink(path)
+                      `relative whitespace-nowrap rounded-lg px-2.5 py-2.5 text-[12px] font-semibold transition-all xl:px-3 xl:text-[13px] ${kycLocked || isBeneficiaryRestrictedLink(path) || isPaymentRestrictedLink(path)
                         ? "pointer-events-none cursor-not-allowed opacity-40"
                         : isActive
                         ? "bg-white/20 text-white"
@@ -218,7 +226,7 @@ const Navbar = ({ memberPortal = false, kycLocked = false }) => {
               type="button"
               onClick={() => {
                 closeMenu();
-                navigate(memberPortal ? "/user/view-profile" : "/");
+                navigate(memberPortal ? memberHomePath : "/");
               }}
               className="flex min-w-0 items-center gap-3 text-left"
             >
@@ -277,7 +285,7 @@ const Navbar = ({ memberPortal = false, kycLocked = false }) => {
                   to={path}
                   onClick={closeMenu}
                   className={({ isActive }) =>
-                    `flex items-center justify-between px-3.5 py-3.5 text-[14px] font-semibold transition-all duration-200 hover:rounded-lg ${kycLocked || isBeneficiaryRestrictedLink(path)
+                    `flex items-center justify-between px-3.5 py-3.5 text-[14px] font-semibold transition-all duration-200 hover:rounded-lg ${kycLocked || isBeneficiaryRestrictedLink(path) || isPaymentRestrictedLink(path)
                       ? "pointer-events-none cursor-not-allowed opacity-40"
                       : isActive
                       ? "rounded-lg bg-[var(--ljka-primary)] text-white shadow-sm"

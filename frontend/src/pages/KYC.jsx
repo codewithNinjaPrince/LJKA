@@ -688,8 +688,17 @@ const KYC = () => {
         ...(res.data.user || {}),
         kycCompleted: true,
       }));
-      toastSuccess("KYC completed successfully");
-      navigate("/user/view-profile", { replace: true });
+      toastSuccess(
+        res.data.user?.membershipPaymentStatus === "paid"
+          ? "KYC completed successfully. Your membership is active."
+          : "KYC completed successfully. Please complete your Vyawastha payment."
+      );
+      navigate(
+        res.data.user?.membershipPaymentStatus === "paid"
+          ? "/user/view-profile"
+          : "/user/vyawastha-shulk",
+        { replace: true }
+      );
       return;
     } catch (err) {
       const response = err?.response;
@@ -698,7 +707,7 @@ const KYC = () => {
         localStorage.setItem("kycCompleted", "true");
         setUser((current) => ({ ...(current || {}), kycCompleted: true }));
         toastInfo("Your KYC is already completed");
-        navigate("/user/view-profile");
+        navigate("/user/vyawastha-shulk", { replace: true });
         return;
       }
 

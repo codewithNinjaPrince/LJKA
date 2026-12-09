@@ -89,6 +89,8 @@ const loginUser = async (req, res) => {
         email: user.email,
         emailVerified: user.emailVerified,
         kycCompleted: user.kycCompleted,
+        membershipStatus: user.membershipStatus,
+        membershipPaymentStatus: user.membershipPaymentStatus,
       },
     });
 

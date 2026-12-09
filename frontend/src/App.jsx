@@ -32,6 +32,7 @@ const VyawasthaShulk = lazy(() => import("./pages/user/VyawasthaShulk"));
 
 const AuthRoute = ({ children }) => {
   const { token, user, appLoading } = useContext(LJKAContext);
+  const location = useLocation();
 
   if (appLoading) {
     return null;
@@ -47,6 +48,15 @@ const AuthRoute = ({ children }) => {
 
   if (!user.kycCompleted) {
     return <Navigate to="/kyc" replace />;
+  }
+
+  // A completed KYC is not an active membership. Keep the member on the
+  // Vyawastha payment screen until their payment has been verified.
+  if (
+    user.membershipPaymentStatus !== "paid" &&
+    location.pathname !== "/user/vyawastha-shulk"
+  ) {
+    return <Navigate to="/user/vyawastha-shulk" replace />;
   }
 
   return children;
@@ -69,7 +79,11 @@ const KYCGuard = ({ children }) => {
   }
 
   if (user.kycCompleted) {
-    return <Navigate to="/user/view-profile" replace />;
+    return <Navigate to={
+      user.membershipPaymentStatus === "paid"
+        ? "/user/view-profile"
+        : "/user/vyawastha-shulk"
+    } replace />;
   }
 
   return children;
@@ -97,7 +111,11 @@ const AuthPageGuard = ({ children }) => {
     return <Navigate to="/kyc" replace />;
   }
 
-  return <Navigate to="/user/view-profile" replace />;
+  return <Navigate to={
+    user.membershipPaymentStatus === "paid"
+      ? "/user/view-profile"
+      : "/user/vyawastha-shulk"
+  } replace />;
 };
 
 const App = () => {
