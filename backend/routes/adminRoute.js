@@ -29,6 +29,7 @@ router.get("/admins/:id/rights", requireRole("superadmin"), admin.getRights);
 router.put("/admins/:id/rights", requireRole("superadmin"), admin.updateRights);
 
 router.get("/members", requirePermission("members", "view"), admin.listManagedMembers);
+router.get("/members/:id", requirePermission("members", "view"), admin.getManagedMember);
 router.post("/members", requirePermission("members", "create"), admin.createManagedMember);
 router.patch("/members/:id", requirePermission("members", "update"), admin.updateManagedMember);
 

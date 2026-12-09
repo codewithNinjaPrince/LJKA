@@ -898,6 +898,7 @@ export const listManagedMembers = async (
     const search = String(
         req.query.search || ""
     ).trim();
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     const filter = search
         ? {
@@ -910,7 +911,7 @@ export const listManagedMembers = async (
                 (field) => ({
                     [field]:
                         new RegExp(
-                            search,
+                            escapedSearch,
                             "i"
                         ),
                 })
@@ -918,24 +919,62 @@ export const listManagedMembers = async (
         }
         : {};
 
+    const kyc = String(req.query.kyc || "").toLowerCase();
+    const payment = String(req.query.payment || "").toLowerCase();
+    const account = String(req.query.account || "").toLowerCase();
+    const sort = String(req.query.sort || "kyc_completed_first").toLowerCase();
+    const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100);
+
+    if (kyc === "completed") filter.kycCompleted = true;
+    if (kyc === "pending") filter.kycCompleted = false;
+    if (["pending", "paid", "failed"].includes(payment)) {
+        filter.membershipPaymentStatus = payment;
+    }
+    if (["active", "disabled", "deceased"].includes(account)) {
+        filter.accountStatus = account;
+    }
+
+    const sortBy = {
+        newest: { createdAt: -1, _id: -1 },
+        oldest: { createdAt: 1, _id: 1 },
+        kyc_completed_first: { kycCompleted: -1, createdAt: -1, _id: -1 },
+        kyc_pending_first: { kycCompleted: 1, createdAt: -1, _id: -1 },
+    }[sort] || { kycCompleted: -1, createdAt: -1, _id: -1 };
+
+    const memberFields = "fullName email mobile memberId kycCompleted kycCompletedAt membershipPaymentStatus membershipStatus membershipExpiresAt accountStatus referralCode createdAt";
+    const [members, total] = await Promise.all([
+        User.find(filter)
+            .select(memberFields)
+            .sort(sortBy)
+            .skip((page - 1) * limit)
+            .limit(limit)
+            .lean(),
+        User.countDocuments(filter),
+    ]);
+
     res.json({
         success: true,
-
-        members:
-            await User.find(
-                filter
-            )
-                .select(
-                    req.admin.role === "superadmin"
-                        ? "-password"
-                        : "-password -aadhaar"
-                )
-                .sort({
-                    createdAt: -1,
-                })
-                .limit(200)
-                .lean(),
+        members,
+        pagination: {
+            page,
+            limit,
+            total,
+            totalPages: Math.max(Math.ceil(total / limit), 1),
+        },
     });
+};
+
+export const getManagedMember = async (req, res) => {
+    const member = await User.findById(req.params.id)
+        .select(req.admin.role === "superadmin" ? "-password" : "-password -aadhaar")
+        .lean();
+
+    if (!member) {
+        return res.status(404).json({ success: false, message: "Member not found" });
+    }
+
+    return res.json({ success: true, member });
 };
 
 

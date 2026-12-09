@@ -146,6 +146,8 @@ const userSchema = new mongoose.Schema({
 
 // Member listing is always restricted to completed members and sorted newest first.
 userSchema.index({ kycCompleted: 1, kycCompletedAt: -1, _id: -1 });
+userSchema.index({ kycCompleted: -1, createdAt: -1, _id: -1 });
+userSchema.index({ membershipPaymentStatus: 1, createdAt: -1, _id: -1 });
 userSchema.index({ kycCompleted: 1, "address.stateCode": 1, kycCompletedAt: -1, _id: -1 });
 userSchema.index({ kycCompleted: 1, "address.districtCode": 1, kycCompletedAt: -1, _id: -1 });
 userSchema.index({ kycCompleted: 1, "address.tehsilCode": 1, kycCompletedAt: -1, _id: -1 });

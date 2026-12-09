@@ -246,8 +246,8 @@ const Footer = () => {
 
                 {/* PHONE */}
                 <a
-                  href="tel:+9194068234"
-                  aria-label="Call LJKA Support at +91 9194068234"
+                  href="tel:+9194068237"
+                  aria-label="Call LJKA Support at +91 9194068234, +91 9194068235, +91 9194068236 or +91 9194068237"
                   className="group flex items-start gap-3 text-sm text-white/60 transition hover:text-white"
                 >
                   <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-[var(--ljka-gold)] transition group-hover:bg-[var(--ljka-gold)] group-hover:text-[var(--ljka-primary)]">
@@ -260,7 +260,7 @@ const Footer = () => {
                     </span>
 
                     <span className="mt-0.5 block font-semibold text-white/80">
-                      +91 9194068234 · +91 9194068235 · +91 9194068236
+                      +91 9194068234 · +91 9194068235 · +91 9194068236 · +91 9194068237
                     </span>
                   </span>
                 </a>
@@ -269,7 +269,7 @@ const Footer = () => {
 
                 {/* EMAIL */}
                 <a
-                  href="https://mail.google.com/mail/?view=cm&fs=1&to=lakhdatarsupport@gmail.com"
+                  href="mailto:support@ljka.in"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Email LJKA Support"
@@ -285,7 +285,7 @@ const Footer = () => {
                     </span>
 
                     <span className="mt-0.5 block text-xs font-semibold text-white/80">
-                      lakhdatarsupport@gmail.com
+                      support@ljka.in
                     </span>
                   </span>
                 </a>

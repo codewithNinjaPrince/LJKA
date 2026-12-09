@@ -10,6 +10,7 @@ import { parseCalendarDate } from "../utils/calendarDate.js";
 const makeId = (prefix) => `${prefix}-${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 const PROOF_MAX_BYTES = 1024 * 1024;
 const PROOF_FORMATS = ["jpg", "jpeg", "png", "webp", "pdf"];
+const QR_FORMATS = ["jpg", "jpeg", "png", "webp"];
 
 const signedProofUrl = (asset) => asset?.publicId ? cloudinary.url(asset.publicId, {
   resource_type: asset.resourceType,
@@ -29,6 +30,18 @@ const verifySahyogProof = async (userId, proof) => {
   const asset = await cloudinary.api.resource(publicId, { resource_type: resourceType, type: "authenticated" });
   if (asset.public_id !== publicId || asset.type !== "authenticated" || asset.resource_type !== resourceType || asset.bytes > PROOF_MAX_BYTES) throw new Error("Invalid payment proof.");
   return { publicId, secureUrl: asset.secure_url, resourceType, format, originalFilename: String(proof.originalFilename || "Payment proof").slice(0, 200), fileSize: asset.bytes, uploadedAt: new Date() };
+};
+const verifySahyogQr = async (adminId, qrCode) => {
+  const publicId = String(qrCode?.publicId || "").trim();
+  const format = String(qrCode?.format || "").toLowerCase().replace(/^\./, "");
+  if (!publicId || !QR_FORMATS.includes(format)) throw new Error("A valid QR image is required.");
+  const folder = `ljka/sahyog-qr/${adminId}`;
+  if (!publicId.startsWith(`${folder}/`)) throw new Error("QR image ownership could not be verified.");
+  const asset = await cloudinary.api.resource(publicId, { resource_type: "image", type: "upload" });
+  if (asset.public_id !== publicId || asset.type !== "upload" || asset.resource_type !== "image" || asset.bytes > PROOF_MAX_BYTES || !QR_FORMATS.includes(String(asset.format || "").toLowerCase())) {
+    throw new Error("QR image must be a JPG, JPEG, PNG or WEBP file no larger than 1 MB.");
+  }
+  return { publicId, secureUrl: asset.secure_url, format: String(asset.format || format).toLowerCase(), originalFilename: String(qrCode.originalFilename || "QR image").slice(0, 200), fileSize: asset.bytes };
 };
 const LIST_CACHE_TTL_MS = 0;
 const MAX_CACHED_LISTS = 100;
@@ -70,6 +83,7 @@ const publicCase = (item) => ({
     ifsc: item.paymentDetails?.ifsc || "",
     branchName: item.paymentDetails?.branchName || "",
   },
+  qrCode: item.qrCode?.secureUrl ? { secureUrl: item.qrCode.secureUrl, originalFilename: item.qrCode.originalFilename || "QR code" } : null,
   createdAt: item.createdAt, member: publicMember(item.memberId), donationSummary: item.donationSummary, memberSahyogSupport: item.memberSahyogSupport,
 });
 const totalsFor = async (ids) => Donation.aggregate([{ $match: { sahyogId: { $in: ids }, paymentStatus: "success" } }, { $group: { _id: "$sahyogId", amount: { $sum: "$amount" }, count: { $sum: 1 } } }]);
@@ -166,11 +180,15 @@ export const createSahyog = async (req, res) => {
     ],
   });
   if (!member) return res.status(422).json({ success: false, message: "Only active members with completed KYC can be selected" });
+  let qrCode = null;
+  try { if (req.body.qrCode) qrCode = await verifySahyogQr(req.admin._id, req.body.qrCode); }
+  catch (error) { return res.status(422).json({ success: false, message: error.message }); }
   const item = await Sahyog.create({
     sahyogId: makeId("SHG"), memberId: member._id, dateOfDeath, causeOfDeath: String(req.body.causeOfDeath).trim(), description: String(req.body.description || "").trim(), status,
     targetAmount: targetAmount === "" ? null : targetAmount, minimumDonationAmount: req.body.minimumDonationAmount === "" ? null : req.body.minimumDonationAmount, photoUrl: req.body.photoUrl, familyInfo: req.body.familyInfo,
     address: req.body.address, contactName: req.body.contactName, contactMobile: req.body.contactMobile,
     paymentDetails: req.body.paymentDetails, publicPayment: req.body.publicPayment,
+    qrCode,
     createdBy: req.admin._id, updatedBy: req.admin._id,
   });
   // Keep the beneficiary's portal access for their profile and ID card. The
@@ -180,7 +198,7 @@ export const createSahyog = async (req, res) => {
   res.status(201).json({ success: true, sahyog: item });
 };
 export const updateSahyog = async (req, res) => {
-  const allowed = ["photoUrl", "dateOfDeath", "causeOfDeath", "familyInfo", "description", "address", "contactName", "contactMobile", "targetAmount", "minimumDonationAmount", "status", "paymentDetails", "publicPayment"];
+  const allowed = ["photoUrl", "dateOfDeath", "causeOfDeath", "familyInfo", "description", "address", "contactName", "contactMobile", "targetAmount", "minimumDonationAmount", "status", "paymentDetails", "publicPayment", "qrCode"];
   const changes = Object.fromEntries(allowed.filter((key) => req.body[key] !== undefined).map((key) => [key, req.body[key]]));
   if (changes.dateOfDeath !== undefined) {
     const parsed = parseCalendarDate(changes.dateOfDeath);
@@ -188,12 +206,27 @@ export const updateSahyog = async (req, res) => {
     changes.dateOfDeath = parsed;
   }
   const validationError = validateSahyogInput(changes); if (validationError) return res.status(422).json({ success: false, message: validationError });
+  if (Object.hasOwn(changes, "qrCode") && changes.qrCode) {
+    try { changes.qrCode = await verifySahyogQr(req.admin._id, changes.qrCode); }
+    catch (error) { return res.status(422).json({ success: false, message: error.message }); }
+  }
   const item = await Sahyog.findOneAndUpdate({ _id: req.params.id, isDeleted: false }, { $set: { ...changes, updatedBy: req.admin._id } }, { returnDocument: "after", runValidators: true });
   if (!item) return res.status(404).json({ success: false, message: "Sahyog case not found" });
   clearListCache();
   await audit(req, { action: Object.hasOwn(changes, "paymentDetails") ? "sahyog_payment_details_updated" : "sahyog_updated", module: "sahyog", resourceId: item._id, metadata: { fields: Object.keys(changes) } });
   res.json({ success: true, sahyog: item });
 };
+export const getSahyogQrUploadOptions = (req) => {
+  const format = String(req.body?.format || "").toLowerCase().replace(/^\./, "");
+  if (!QR_FORMATS.includes(format)) {
+    const error = new Error("Only JPG, JPEG, PNG and WEBP QR images are allowed.");
+    error.statusCode = 422;
+    throw error;
+  }
+  const folder = `ljka/sahyog-qr/${req.admin._id}`;
+  return { resourceType: "image", format, maxFileSize: PROOF_MAX_BYTES, paramsToSign: { timestamp: Math.floor(Date.now() / 1000), folder, public_id: crypto.randomUUID(), type: "upload", overwrite: false } };
+};
+export const createSahyogQrSignature = (req, res) => res.json({ success: true, upload: req.cloudinaryUpload });
 export const disableSahyog = async (req, res) => { const item = await Sahyog.findOneAndUpdate({ _id: req.params.id, isDeleted: false }, { $set: { status: "disabled", isDeleted: true, updatedBy: req.admin._id } }, { returnDocument: "after" }); if (!item) return res.status(404).json({ success: false, message: "Sahyog case not found" }); clearListCache(); await audit(req, { action: "sahyog_disabled", module: "sahyog", resourceId: item._id }); res.json({ success: true }); };
 export const listDonations = async (req, res) => { const { page, limit } = parsePagination(req); const item = await Sahyog.exists({ _id: req.params.id, isDeleted: false }); if (!item) return res.status(404).json({ success: false, message: "Sahyog case not found" }); const filter = { sahyogId: req.params.id, ...(req.query.status ? { paymentStatus: req.query.status } : {}), ...(req.query.search ? { donorName: new RegExp(String(req.query.search), "i") } : {}) }; const [total, donations] = await Promise.all([Donation.countDocuments(filter), Donation.find(filter).populate("donorId", "memberId fullName").sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean()]); res.json({ success: true, donations: donations.map((donation) => ({ ...donation, paymentProofAsset: donation.paymentProofAsset ? { ...donation.paymentProofAsset, previewUrl: signedProofUrl(donation.paymentProofAsset) || donation.paymentProofAsset.secureUrl } : null })), pagination: { page, limit, total, pages: Math.ceil(total / limit) } }); };
 const setDonationStatus = async (req, res, paymentStatus) => {

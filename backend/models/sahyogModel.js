@@ -20,6 +20,14 @@ const sahyogSchema = new mongoose.Schema({
     branchName: { type: String, trim: true, uppercase: true, default: "" },
   },
   publicPayment: { upiId: { type: String, trim: true, uppercase: true, default: "" }, instructions: { type: String, trim: true, uppercase: true, default: "" } },
+  // Optional public QR image used alongside Sahyog payment details.
+  qrCode: {
+    publicId: { type: String, trim: true, default: "" },
+    secureUrl: { type: String, trim: true, default: "" },
+    format: { type: String, trim: true, lowercase: true, default: "" },
+    originalFilename: { type: String, trim: true, default: "" },
+    fileSize: { type: Number, min: 0, default: 0 },
+  },
   isDeleted: { type: Boolean, default: false, index: true },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", required: true },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", default: null },

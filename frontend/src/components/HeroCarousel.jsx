@@ -6,6 +6,8 @@ import {
   FaHeart,
   FaHandHoldingHeart,
   FaArrowLeft,
+  FaSignInAlt,
+  FaUserPlus,
 } from "react-icons/fa";
 
 const HeroCarousel = () => {
@@ -82,6 +84,26 @@ const HeroCarousel = () => {
 
       {/* HERO */}
       <div className="relative h-[calc(100vh-120px)] min-h-[520px] max-h-[780px] w-full sm:min-h-[580px]">
+
+        {/* MEMBER ACCESS */}
+        <div className="absolute right-4 top-4 z-[60] flex items-center gap-1.5 rounded-xl border-2 border-[var(--ljka-gold)] bg-white p-1.5 shadow-xl sm:right-6 sm:top-6 lg:hidden">
+          <button
+            type="button"
+            onClick={() => navigate("/login")}
+            className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-[var(--ljka-primary)] transition hover:bg-[var(--ljka-primary-bg)] sm:px-4 sm:text-sm"
+          >
+            <FaSignInAlt className="text-[var(--ljka-gold-dark)]" />
+            Login
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/register")}
+            className="inline-flex items-center gap-2 rounded-lg bg-[var(--ljka-primary)] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--ljka-primary-dark)] sm:px-4 sm:text-sm"
+          >
+            <FaUserPlus />
+            Register
+          </button>
+        </div>
 
         {slides.map((slide, index) => {
           const isActive = current === index;
