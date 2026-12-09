@@ -89,8 +89,8 @@ const HeroCarousel = () => {
         {/* MEMBER ACCESS */}
         <div className="fixed right-3 top-36 z-[100] flex flex-col items-end sm:right-5 sm:top-40 lg:hidden">
           <div className="relative order-1 rounded-2xl border border-[var(--ljka-primary)] p-[2px] shadow-xl">
-            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <rect className="ljka-edge-trace" x="1.5" y="1.5" width="97" height="97" rx="12" fill="none" stroke="#C8A24A" strokeWidth="3" vectorEffect="non-scaling-stroke" pathLength="100" strokeDasharray="10 90" />
+            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <rect className="ljka-edge-trace" x="2.5" y="2.5" width="95" height="95" rx="11" fill="none" stroke="#C8A24A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" pathLength="100" strokeDasharray="10 90" />
             </svg>
             <div className="relative flex items-center gap-1.5 rounded-[14px] bg-white/95 p-1.5 backdrop-blur-md">
               <button

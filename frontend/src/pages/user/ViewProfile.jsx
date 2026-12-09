@@ -46,7 +46,10 @@ const ViewProfile = () => {
 
     const loadProfile = async () => {
 
-      if (getMembershipExpiry(user)) {
+      // The application context has already fetched the complete profile at
+      // sign-in. Reuse it instead of making a second slow request on first
+      // visit to this page.
+      if (user) {
         setLoading(false);
         return;
       }

@@ -423,7 +423,18 @@ export const publicListSahyog = async (req, res) => {
     });
   }
 };
-export const publicGetSahyog = async (req, res) => { const item = await Sahyog.findOne({ _id: req.params.id, status: "active", isDeleted: false }).populate("memberId", memberFields); if (!item) return res.status(404).json({ success: false, message: "Sahyog case not found" }); res.json({ success: true, sahyog: publicCase((await decorate([item]))[0]) }); };
+export const publicGetSahyog = async (req, res) => {
+  const item = await Sahyog.findOne({ _id: req.params.id, status: "active", isDeleted: false }).populate("memberId", memberFields).lean();
+  if (!item) return res.status(404).json({ success: false, message: "Sahyog case not found" });
+  // The public detail page only displays the case's own donation total. Avoid
+  // the broader decoration work (all-case count and beneficiary support stats).
+  const [totals] = await Donation.aggregate([
+    { $match: { sahyogId: item._id, paymentStatus: "success" } },
+    { $group: { _id: null, amount: { $sum: "$amount" }, count: { $sum: 1 } } },
+  ]);
+  res.set("Cache-Control", "public, max-age=20, s-maxage=20, stale-while-revalidate=40");
+  res.json({ success: true, sahyog: publicCase({ ...item, donationSummary: { amount: totals?.amount || 0, count: totals?.count || 0 }, memberSahyogSupport: null }) });
+};
 export const publicGetCaseDonorSummary = async (req, res) => {
   const item = await Sahyog.findOne({
     _id: req.params.id,
@@ -603,6 +614,43 @@ export const publicListDonations = async (req, res) => {
     const escapedSearch = search
       ? search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
       : "";
+
+    // The common "View donors" path is for one Sahyog case with no extra
+    // filters. Paginate indexed donations first, then populate only the small
+    // page of donors. This avoids lookup work across the entire donation set.
+    if (sahyogId && !escapedSearch && !state && !district && !tehsil) {
+      const caseRecord = await Sahyog.findOne({ _id: match.sahyogId, status: "active", isDeleted: false })
+        .select("sahyogId memberId")
+        .populate("memberId", "fullName memberId")
+        .lean();
+      if (!caseRecord) return res.json({ success: true, donations: [], pagination: { page, limit, total: 0, pages: 0, currentPage: page, perPage: limit, totalDonations: 0, totalPages: 0, hasNextPage: false, hasPreviousPage: page > 1 } });
+
+      const [total, rows] = await Promise.all([
+        Donation.countDocuments(match),
+        Donation.find(match)
+          .select("donorId amount createdAt verifiedAt")
+          .populate("donorId", "memberId fullName address.districtName address.tehsilName")
+          .sort({ verifiedAt: -1, createdAt: -1, _id: -1 })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .lean(),
+      ]);
+      const pages = Math.ceil(total / limit);
+      const payload = {
+        success: true,
+        donations: rows.map((donation) => ({
+          _id: donation._id,
+          donor: { memberId: donation.donorId?.memberId || "—", fullName: String(donation.donorId?.fullName || "Member").toUpperCase(), district: donation.donorId?.address?.districtName || "", tehsil: donation.donorId?.address?.tehsilName || "" },
+          lateMember: { fullName: String(caseRecord.memberId?.fullName || "Member").toUpperCase(), memberId: caseRecord.memberId?.memberId || "—" },
+          amount: donation.amount,
+          donatedAt: donation.verifiedAt || donation.createdAt,
+        })),
+        pagination: { page, limit, total, pages, currentPage: page, perPage: limit, totalDonations: total, totalPages: pages, hasNextPage: page < pages, hasPreviousPage: page > 1 },
+      };
+      cacheList(cacheKey, payload);
+      res.set("Cache-Control", "public, max-age=20, s-maxage=20, stale-while-revalidate=40");
+      return res.json(payload);
+    }
 
     // ============================================================
     // AGGREGATION
@@ -896,8 +944,29 @@ export const publicListDonations = async (req, res) => {
 };
 export const publicListCaseDonors = async (req, res) => { req.query.sahyogId = req.params.id; return publicListDonations(req, res); };
 export const initiatePublicDonation = async (req, res) => { const { donorName, donorEmail, donorMobile, amount } = req.body; const item = await Sahyog.findOne({ _id: req.params.id, status: "active", isDeleted: false }); if (!item) return res.status(404).json({ success: false, message: "Sahyog case not found" }); if (!amount || Number(amount) <= 0) return res.status(422).json({ success: false, message: "A valid donation amount is required" }); const donation = await Donation.create({ donationId: makeId("DON"), sahyogId: item._id, donorName, donorEmail, donorMobile, amount: Number(amount), isAnonymous: false, paymentMethod: "unconfigured", paymentStatus: "pending" }); res.status(202).json({ success: true, message: "Donation intent recorded. Payment remains pending until a verified payment provider is configured.", donationId: donation.donationId, paymentStatus: donation.paymentStatus }); };
-export const userListSahyog = publicListSahyog;
-export const userGetSahyog = async (req, res) => { const item = await Sahyog.findOne({ _id: req.params.id, status: "active", isDeleted: false }).populate("memberId", memberFields); if (!item) return res.status(404).json({ success: false, message: "Sahyog case not found" }); const value = (await decorate([item]))[0]; res.json({ success: true, sahyog: publicCase(value) }); };
+// The member donation screen only needs case identity for its selector.  Do
+// not run donation aggregates for every active case here; those are fetched
+// only for the one case the member chooses below.
+export const userListSahyog = async (req, res) => {
+  const { limit } = parsePagination(req);
+  const cases = await Sahyog.find({ status: "active", isDeleted: false })
+    .select("sahyogId memberId dateOfDeath minimumDonationAmount")
+    .populate("memberId", memberFields)
+    .sort({ dateOfDeath: -1, _id: -1 })
+    .limit(limit)
+    .lean();
+  res.json({
+    success: true,
+    cases: cases.map((item) => ({
+      _id: item._id,
+      sahyogId: item.sahyogId,
+      dateOfDeath: item.dateOfDeath,
+      minimumDonationAmount: item.minimumDonationAmount,
+      member: publicMember(item.memberId),
+    })),
+  });
+};
+export const userGetSahyog = async (req, res) => { const item = await Sahyog.findOne({ _id: req.params.id, status: "active", isDeleted: false }).populate("memberId", memberFields).lean(); if (!item) return res.status(404).json({ success: false, message: "Sahyog case not found" }); const value = (await decorate([item]))[0]; res.json({ success: true, sahyog: publicCase(value) }); };
 export const getSahyogProofUploadOptions = async (req) => {
   if (!mongoose.isValidObjectId(req.params.id)) { const error = new Error("Invalid Sahyog case"); error.statusCode = 422; throw error; }
   const exists = await Sahyog.exists({ _id: req.params.id, status: "active", isDeleted: false });

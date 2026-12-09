@@ -188,14 +188,9 @@ const UserList = ({ paidVyawastha = false }) => {
         }
       );
 
-      // Defend against intermediary caches as well as the browser cache. This
-      // value is deliberately excluded from queryKey, so it never fragments the
-      // in-memory navigation cache.
-      params.append("_", String(Date.now()));
-
       const response = await fetch(
         `${backendUrl}/api/members${paidVyawastha ? "/vyawastha-paid" : ""}?${params.toString()}`,
-        { signal, cache: "no-store" }
+        { signal }
       );
 
       const result = await response.json();

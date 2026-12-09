@@ -159,8 +159,8 @@ const Navbar = ({ memberPortal = false, kycLocked = false }) => {
                 </>
               ) : (
                 <div className="relative overflow-hidden rounded-xl border border-[var(--ljka-primary)] p-[2px]">
-                  <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-                    <rect className="ljka-edge-trace" x="1.5" y="1.5" width="97" height="97" rx="10" fill="none" stroke="#C8A24A" strokeWidth="3" vectorEffect="non-scaling-stroke" pathLength="100" strokeDasharray="10 90" />
+                  <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <rect className="ljka-edge-trace" x="2.5" y="2.5" width="95" height="95" rx="9" fill="none" stroke="#C8A24A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" pathLength="100" strokeDasharray="10 90" />
                   </svg>
                   <div className="relative flex items-center gap-2 rounded-[10px] bg-[var(--ljka-primary)] p-1">
                     <button

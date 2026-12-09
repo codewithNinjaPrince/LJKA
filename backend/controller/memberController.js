@@ -1,7 +1,7 @@
 import User from "../models/userModel.js";
 import VyawasthaPayment from "../models/vyawasthaPaymentModel.js";
 
-const MEMBER_CACHE_TTL_MS = 0;
+const MEMBER_CACHE_TTL_MS = 30 * 1000;
 const MAX_CACHED_MEMBER_QUERIES = 100;
 const memberResponseCache = new Map();
 
@@ -203,51 +203,15 @@ const getMembers = async (req, res) => {
     // ========================================================
 
     const [members, totalMembers] = await Promise.all([
-      // KYC time is the membership-list order. membershipStartDate is the
-      // equivalent timestamp on older records created before kycCompletedAt
-      // existed; createdAt is only a final legacy fallback.
-      User.aggregate([
-        { $match: filter },
-        {
-          $addFields: {
-            memberListedAt: {
-              $ifNull: ["$kycCompletedAt", { $ifNull: ["$membershipStartDate", "$createdAt"] }],
-            },
-            // Member IDs end in their allocation number (for example UPG12).
-            // Convert that suffix to a real number so 12 is correctly ahead
-            // of 11 and 10 rather than using alphabetical ordering.
-            memberIdNumber: {
-              $convert: {
-                input: {
-                  $let: {
-                    vars: {
-                      matched: {
-                        $regexFind: {
-                          input: { $ifNull: ["$memberId", ""] },
-                          regex: "(\\d+)$",
-                        },
-                      },
-                    },
-                    in: { $arrayElemAt: ["$$matched.captures", 0] },
-                  },
-                },
-                to: "int",
-                onError: 0,
-                onNull: 0,
-              },
-            },
-          },
-        },
-        { $sort: { memberIdNumber: -1, memberListedAt: -1, _id: -1 } },
-        { $skip: skip },
-        { $limit: perPage },
-        {
-          $project: {
-            memberId: 1, fullName: 1, mobile: 1, address: 1,
-            occupation: 1, employmentStatus: 1, memberListedAt: 1, kycCompletedAt: 1,
-          },
-        },
-      ]),
+      // This sort matches the public member-list index. The previous
+      // aggregation extracted a numeric suffix from every member ID before
+      // sorting, forcing a full collection scan on every page visit.
+      User.find(filter)
+        .select("memberId fullName mobile address occupation employmentStatus kycCompletedAt membershipStartDate createdAt")
+        .sort({ kycCompletedAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(perPage)
+        .lean(),
       User.countDocuments(filter),
     ]);
 
@@ -306,7 +270,7 @@ const getMembers = async (req, res) => {
         employmentStatus:
           user.employmentStatus || "",
 
-        registeredAt: user.kycCompletedAt || user.memberListedAt,
+        registeredAt: user.kycCompletedAt || user.membershipStartDate || user.createdAt,
       })
     );
 
@@ -334,7 +298,7 @@ const getMembers = async (req, res) => {
     };
 
     cacheResponse(cacheKey, payload);
-    res.set("Cache-Control", "no-store");
+    res.set("Cache-Control", "public, max-age=30, s-maxage=30, stale-while-revalidate=60");
     return res.status(200).json(payload);
   } catch (error) {
     console.error(

@@ -183,7 +183,7 @@ const PaymentQr = ({ qrCode, upiId, recipientName, amount, onPayWithUpi }) => {
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--ljka-primary)] text-lg text-white shadow-sm"><FaQrcode /></span>
         <div>
           <p className="text-sm font-extrabold text-[var(--ljka-primary)]">Pay securely by UPI</p>
-          <p className="mt-1 max-w-xs text-xs leading-5 text-[var(--ljka-muted)]">{hasUpi ? "Scan the QR or open your UPI app." : "Scan this QR"}</p>
+          <p className="mt-1 max-w-xs text-xs leading-5 text-[var(--ljka-muted)]">{hasUpi ? "Scan the QR or Pay with UPI APP." : "Scan this QR"}</p>
           {hasUpi && <a href={paymentUri} onClick={onPayWithUpi} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[var(--ljka-primary)] px-3 py-2 text-xs font-bold text-white transition hover:bg-[var(--ljka-primary-dark)]"><FaExternalLinkAlt />Pay with UPI</a>}
         </div>
       </div>

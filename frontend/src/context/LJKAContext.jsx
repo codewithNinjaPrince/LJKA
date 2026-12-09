@@ -238,7 +238,9 @@ const LJKAContextProvider = ({ children }) => {
     setUser(null);
     setSearch("");
     setShowSearch(false);
-    navigate("/");
+    // Return members to the public home page and prevent Back from restoring
+    // the now-logged-out member portal route.
+    navigate("/", { replace: true });
 
 
     toast.success(
@@ -258,11 +260,10 @@ const LJKAContextProvider = ({ children }) => {
 
         if (savedToken) {
           setToken(savedToken);
-
-          await getUserProfile();
+          await Promise.all([getUserProfile(), getSahyogAlert()]);
+        } else {
+          await getSahyogAlert();
         }
-
-        await getSahyogAlert();
 
       } catch (error) {
         console.error(

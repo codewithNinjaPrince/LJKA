@@ -149,6 +149,8 @@ vyawasthaPaymentSchema.index(
   }
 );
 
+vyawasthaPaymentSchema.index({ userId: 1, financialYear: 1, createdAt: -1 });
+
 const VyawasthaPayment = mongoose.model(
   "VyawasthaPayment",
   vyawasthaPaymentSchema

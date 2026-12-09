@@ -351,12 +351,6 @@ const SahyogDonations = () => {
     // ==========================================
 
     useEffect(() => {
-        // For a specific case, render the beneficiary details first. This also
-        // avoids competing initial API requests on slower tablet/mobile links.
-        if (sahyogId && !caseSummary && !summaryError) {
-            return undefined;
-        }
-
         const controller = new AbortController();
 
         fetchDonations(controller.signal);
