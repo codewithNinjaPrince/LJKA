@@ -615,7 +615,7 @@ const updateUserProfile = async (req, res) => {
       return res.status(400).json({ success: false, message: "Please complete all required address details" });
     }
 
-    if (!employmentStatus || !occupation?.trim() || !nominee?.name?.trim() || !/^[6-9]\d{9}$/.test(nominee.mobile || "") || !isValidAadhaar(nominee.aadhaar) || !nominee.relationship?.trim()) {
+    if (!employmentStatus || !occupation?.trim() || !nominee?.name?.trim() || !/^[6-9]\d{9}$/.test(nominee.mobile || "") || (nominee.aadhaar?.trim() && !isValidAadhaar(nominee.aadhaar.trim())) || !nominee.relationship?.trim()) {
       return res.status(400).json({ success: false, message: "Please complete all required membership details" });
     }
 
@@ -651,7 +651,7 @@ const updateUserProfile = async (req, res) => {
     user.nominee = {
       name: nominee.name.trim(),
       mobile: nominee.mobile.trim(),
-      aadhaar: nominee.aadhaar.trim(),
+      aadhaar: nominee.aadhaar?.trim() || undefined,
       relationship: nominee.relationship.trim(),
     };
 

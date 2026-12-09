@@ -590,7 +590,7 @@ const KYC = () => {
       return;
     }
 
-    if (!isValidNomineeAadhaar(formData.nomineeAadhaar)) {
+    if (formData.nomineeAadhaar && !isValidNomineeAadhaar(formData.nomineeAadhaar)) {
       toastError("Please enter a valid 12-digit nominee Aadhaar number");
       return;
     }
@@ -1150,7 +1150,7 @@ const KYC = () => {
 
                 <div>
                   <label className="ljka-login-label">
-                    Nominee Aadhaar Number
+                    Nominee Aadhaar Number (Optional)
                   </label>
 
                   <input

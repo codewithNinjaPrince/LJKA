@@ -72,7 +72,9 @@ export const validateMemberDetails = async (body, { requirePassword = false, req
 
   if (!nominee.name) return { error: "Nominee name is required" };
   if (!/^[6-9]\d{9}$/.test(nominee.mobile)) return { error: "A valid nominee mobile number is required" };
-  if (!isValidAadhaar(nominee.aadhaar)) return { error: "A valid nominee Aadhaar number is required" };
+  // Nominee Aadhaar is optional. When supplied, it must still be a valid
+  // Aadhaar number so incomplete or invalid values are never stored.
+  if (nominee.aadhaar && !isValidAadhaar(nominee.aadhaar)) return { error: "A valid nominee Aadhaar number is required when provided" };
   if (!nominee.relationship) return { error: "Nominee relationship is required" };
 
   if (requirePassword) {
@@ -95,7 +97,7 @@ export const validateMemberDetails = async (body, { requirePassword = false, req
       employmentStatus,
       occupation,
       referralCode: referralCode || undefined,
-      nominee,
+      nominee: { ...nominee, aadhaar: nominee.aadhaar || undefined },
       password: body.password,
       accountStatus: ["active", "disabled", "deceased"].includes(body.accountStatus) ? body.accountStatus : "active",
     },

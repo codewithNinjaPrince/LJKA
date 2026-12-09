@@ -14,6 +14,8 @@ import { audit } from "../utils/audit.js";
 import generateMemberId from "../utils/generateMemberId.js";
 import { validateMemberDetails } from "../utils/memberDetails.js";
 import { ensureLegacyReferralCodes, referralCodeMatch } from "../utils/legacyReferrals.js";
+import { getReferralBenefit } from "../utils/referralBenefits.js";
+import { getMembershipExpiryAt } from "../utils/membershipExpiry.js";
 
 
 /* -------------------------------------------------------------------------- */
@@ -956,6 +958,14 @@ export const createManagedMember = async (
 
     try {
         const now = new Date();
+        // Admin-created members bypass the normal KYC form, so resolve and
+        // persist their referral entitlement here as well.
+        const referral = data.referralCode
+            ? await ReferralCode.findOne({ code: data.referralCode, isActive: true })
+                .select("code createdBy benefitEligible")
+            : null;
+        const referralBenefit = getReferralBenefit(referral);
+        const qualifiesForMembership = referralBenefit.fullWaiver;
         const memberId = await generateMemberId({
             address: data.address,
             employmentStatus: data.employmentStatus,
@@ -980,7 +990,13 @@ export const createManagedMember = async (
             kycCompleted: true,
             kycCompletedAt: now,
             membershipStartDate: now,
-            membershipExpiresAt: new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000),
+            membershipExpiresAt: qualifiesForMembership ? getMembershipExpiryAt(now) : new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000),
+            membershipStatus: qualifiesForMembership ? "active" : "pending",
+            membershipPaymentStatus: qualifiesForMembership ? "paid" : "pending",
+            firstVyawasthaShulkWaived: qualifiesForMembership,
+            firstVyawasthaDiscountAmount: qualifiesForMembership ? 0 : referralBenefit.discountAmount,
+            firstVyawasthaDiscountReferralCode: !qualifiesForMembership && referralBenefit.discountAmount ? referralBenefit.code : "",
+            firstVyawasthaDiscountConsumedAt: qualifiesForMembership ? now : null,
             kycConsentAcceptedAt: now,
             memberId,
             accountStatus: data.accountStatus,

@@ -322,10 +322,10 @@ const submitKYC = async (req, res) => {
             });
         }
 
-        if (!isValidAadhaar(nominee.aadhaar)) {
+        if (nominee.aadhaar?.trim() && !isValidAadhaar(nominee.aadhaar.trim())) {
             return res.status(400).json({
                 success: false,
-                message: "Please enter a valid nominee Aadhaar number",
+                message: "Please enter a valid nominee Aadhaar number when provided",
             });
         }
 
@@ -415,7 +415,7 @@ const submitKYC = async (req, res) => {
         user.nominee = {
             name: nominee.name.trim().toUpperCase(),
             mobile: nominee.mobile,
-            aadhaar: nominee.aadhaar.trim(),
+            aadhaar: nominee.aadhaar?.trim() || undefined,
             relationship: nominee.relationship.trim(),
         };
 

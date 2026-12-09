@@ -8,6 +8,7 @@
     "dev": "nodemon server.js",
     "prepare-member-directory": "node scripts/prepareMemberDirectory.js",
     "apply-launch-membership-expiry": "node scripts/applyLaunchMembershipExpiry.js",
+    "apply-referral-benefits": "node scripts/applyReferralBenefitsToExistingMembers.js",
     "activate-existing-admins": "node scripts/activateExistingAdmins.js",
     "create-superadmin": "node scripts/createSuperAdmin.js",
     "normalize-text-uppercase": "node scripts/normalizeTextToUppercase.js"
