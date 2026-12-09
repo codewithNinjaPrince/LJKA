@@ -232,6 +232,26 @@ a.active hr {
   display: block;
 }
 
+.ljka-edge-trace {
+  animation: ljka-edge-trace 2.4s linear infinite;
+}
+
+@keyframes ljka-edge-trace {
+  to { stroke-dashoffset: -100; }
+}
+
+@keyframes ljka-arrow-rise {
+  0%, 100% { transform: translateY(2px); }
+  50% { transform: translateY(-5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ljka-edge-trace,
+  .animate-\[ljka-arrow-rise_1\.25s_ease-in-out_infinite\] {
+    animation: none;
+  }
+}
+
 /* One responsive toast treatment for every success, error and info message.
    React Toastify keeps horizontal drag enabled so a member can dismiss it by
    swiping either left or right. */

@@ -162,22 +162,37 @@ const PaymentQr = ({ qrCode, upiId, recipientName, amount, onPayWithUpi }) => {
 
   const image = (paymentUri ? dynamicQr : "") || qrCode?.secureUrl;
   if (!image) return null;
+  const downloadQr = async () => {
+    try {
+      const response = await fetch(image);
+      if (!response.ok) throw new Error("Unable to download QR code.");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "LJKA-Sahyog-Payment-QR.png";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch { toastError("Unable to download the QR code. Please try again."); }
+  };
   return <section className="mt-5 overflow-hidden rounded-2xl border border-[var(--ljka-gold)]/40 bg-gradient-to-br from-[var(--ljka-gold-light)]/45 via-white to-[var(--ljka-primary-bg)] p-4 shadow-sm">
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--ljka-primary)] text-lg text-white shadow-sm"><FaQrcode /></span>
         <div>
           <p className="text-sm font-extrabold text-[var(--ljka-primary)]">Pay securely by UPI</p>
-          <p className="mt-1 max-w-xs text-xs leading-5 text-[var(--ljka-muted)]">{hasUpi ? "Scan the QR or open your UPI app. Your selected donation amount is already included." : "Scan this QR with any supported UPI payment app."}</p>
-          {hasUpi && <a href={paymentUri} onClick={onPayWithUpi} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[var(--ljka-primary)] px-3 py-2 text-xs font-bold text-white transition hover:bg-[var(--ljka-primary-dark)]"><FaExternalLinkAlt />Pay with UPI app</a>}
+          <p className="mt-1 max-w-xs text-xs leading-5 text-[var(--ljka-muted)]">{hasUpi ? "Scan the QR or open your UPI app." : "Scan this QR"}</p>
+          {hasUpi && <a href={paymentUri} onClick={onPayWithUpi} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[var(--ljka-primary)] px-3 py-2 text-xs font-bold text-white transition hover:bg-[var(--ljka-primary-dark)]"><FaExternalLinkAlt />Pay with UPI</a>}
         </div>
       </div>
-      <a href={image} target="_blank" rel="noreferrer" aria-label="Open payment QR code full size" className="group mx-auto block shrink-0 sm:mx-0">
-        <figure className="rounded-2xl border border-[var(--ljka-gold)]/45 bg-white p-2.5 shadow-[0_12px_28px_rgba(65,20,40,0.12)] transition duration-200 group-hover:-translate-y-0.5 group-hover:shadow-[0_16px_34px_rgba(65,20,40,0.18)]">
+      <div className="mx-auto shrink-0 sm:mx-0">
+        <figure className="rounded-2xl border border-[var(--ljka-gold)]/45 bg-white p-2.5 shadow-[0_12px_28px_rgba(65,20,40,0.12)]">
           <img src={image} alt="Sahyog payment QR code" className="h-36 w-36 rounded-xl bg-white object-contain" />
-          <figcaption className="mt-2 flex items-center justify-center gap-1 text-[10px] font-bold text-[var(--ljka-primary)]">View QR <FaExternalLinkAlt aria-hidden="true" /></figcaption>
         </figure>
-      </a>
+        <button type="button" onClick={downloadQr} className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--ljka-primary)]/20 bg-white px-2.5 py-2 text-[11px] font-bold text-[var(--ljka-primary)] transition hover:bg-[var(--ljka-gold-light)]"><FaDownload />Download QR</button>
+      </div>
     </div>
   </section>;
 };

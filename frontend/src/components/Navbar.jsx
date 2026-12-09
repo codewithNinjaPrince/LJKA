@@ -158,23 +158,28 @@ const Navbar = ({ memberPortal = false, kycLocked = false }) => {
                   </button>
                 </>
               ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => navigate("/login")}
-                    className="flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/5 px-3 py-2.5 text-[12px] font-semibold text-white transition hover:border-[var(--ljka-gold)] hover:bg-white/10 xl:px-3.5 xl:text-[13px]"
-                  >
-                    <FaUserCircle className="text-sm text-[var(--ljka-gold)]" />
-                    Login
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate("/register")}
-                    className="whitespace-nowrap rounded-lg bg-[var(--ljka-gold)] px-3.5 py-2.5 text-[12px] font-bold text-[var(--ljka-primary)] shadow-sm transition hover:bg-[var(--ljka-gold-light)] hover:shadow-md xl:px-4 xl:text-[13px]"
-                  >
-                    Become a Member
-                  </button>
-                </>
+                <div className="relative overflow-hidden rounded-xl border border-[var(--ljka-primary)] p-[2px]">
+                  <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <rect className="ljka-edge-trace" x="1.5" y="1.5" width="97" height="97" rx="10" fill="none" stroke="#C8A24A" strokeWidth="3" vectorEffect="non-scaling-stroke" pathLength="100" strokeDasharray="10 90" />
+                  </svg>
+                  <div className="relative flex items-center gap-2 rounded-[10px] bg-[var(--ljka-primary)] p-1">
+                    <button
+                      type="button"
+                      onClick={() => navigate("/login")}
+                      className="flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/5 px-3 py-2 text-[12px] font-semibold text-white transition hover:border-[var(--ljka-gold)] hover:bg-white/10 xl:px-3.5 xl:text-[13px]"
+                    >
+                      <FaUserCircle className="text-sm text-[var(--ljka-gold)]" />
+                      Login
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate("/register")}
+                      className="whitespace-nowrap rounded-lg bg-[var(--ljka-gold)] px-3.5 py-2 text-[12px] font-bold text-[var(--ljka-primary)] shadow-sm transition hover:bg-[var(--ljka-gold-light)] hover:shadow-md xl:px-4 xl:text-[13px]"
+                    >
+                      Become a Member
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
 

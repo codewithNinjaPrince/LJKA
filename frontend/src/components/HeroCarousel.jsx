@@ -87,33 +87,38 @@ const HeroCarousel = () => {
       <div className="relative h-[calc(100vh-120px)] min-h-[520px] max-h-[780px] w-full sm:min-h-[580px]">
 
         {/* MEMBER ACCESS */}
-        <div className="fixed right-3 top-3 z-[70] flex flex-col items-end gap-2 sm:right-5 sm:top-5 lg:hidden">
-          <div className="flex items-center gap-1.5 rounded-xl border-2 border-[var(--ljka-gold)] bg-white/95 p-1.5 shadow-xl backdrop-blur-md">
-            <button
-              type="button"
-              onClick={() => navigate("/login")}
-              className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-[var(--ljka-primary)] transition hover:bg-[var(--ljka-primary-bg)] sm:px-4 sm:text-sm"
-            >
-              <FaSignInAlt className="text-[var(--ljka-gold-dark)]" />
-              Login
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/register")}
-              className="inline-flex items-center gap-2 rounded-lg bg-[var(--ljka-primary)] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--ljka-primary-dark)] sm:px-4 sm:text-sm"
-            >
-              <FaUserPlus />
-              Register
-            </button>
+        <div className="fixed right-3 top-36 z-[100] flex flex-col items-end sm:right-5 sm:top-40 lg:hidden">
+          <div className="relative order-1 rounded-2xl border border-[var(--ljka-primary)] p-[2px] shadow-xl">
+            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <rect className="ljka-edge-trace" x="1.5" y="1.5" width="97" height="97" rx="12" fill="none" stroke="#C8A24A" strokeWidth="3" vectorEffect="non-scaling-stroke" pathLength="100" strokeDasharray="10 90" />
+            </svg>
+            <div className="relative flex items-center gap-1.5 rounded-[14px] bg-white/95 p-1.5 backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() => navigate("/login")}
+                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-[var(--ljka-primary)] transition hover:bg-[var(--ljka-primary-bg)] sm:px-4 sm:text-sm"
+              >
+                <FaSignInAlt className="text-[var(--ljka-gold-dark)]" />
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/register")}
+                className="inline-flex items-center gap-2 rounded-lg bg-[var(--ljka-primary)] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--ljka-primary-dark)] sm:px-4 sm:text-sm"
+              >
+                <FaUserPlus />
+                Register
+              </button>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             aria-label="Back to top"
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--ljka-gold)] bg-white/95 px-3 py-2 text-xs font-bold text-[var(--ljka-primary)] shadow-lg backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-[var(--ljka-gold-light)]"
+            className="fixed bottom-3 right-3 inline-flex items-center gap-2 rounded-full border border-[var(--ljka-gold)] bg-white/95 px-3 py-2 text-xs font-bold text-[var(--ljka-primary)] shadow-lg backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-[var(--ljka-gold-light)] sm:bottom-5 sm:right-5"
           >
-            <FaArrowUp />
-            Top
+            <span className="animate-[ljka-arrow-rise_1.25s_ease-in-out_infinite] text-sm"><FaArrowUp /></span>
+            Back to top
           </button>
         </div>
 
