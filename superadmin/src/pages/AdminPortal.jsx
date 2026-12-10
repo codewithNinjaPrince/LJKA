@@ -211,9 +211,9 @@ function AdminShell() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafaf5] text-slate-800">
+    <div className="h-dvh overflow-hidden bg-[#fafaf5] text-slate-800">
       <aside
-        className={`fixed z-30 inset-y-0 left-0 w-72 bg-[#5a0615] p-5 text-white transition-transform lg:translate-x-0 ${
+        className={`fixed z-30 inset-y-0 left-0 w-72 overflow-y-auto bg-[#5a0615] p-5 text-white transition-transform lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -260,17 +260,10 @@ function AdminShell() {
           )}
         </nav>
 
-        <button
-          onClick={logout}
-          className="absolute bottom-6 left-5 flex items-center gap-3 text-sm text-white/70 hover:text-white"
-        >
-          <LogOut size={18} />
-          Logout
-        </button>
       </aside>
 
-      <div className="lg:pl-72">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b bg-white/90 px-5 backdrop-blur">
+      <div className="flex h-dvh min-h-0 flex-col lg:pl-72">
+        <header className="z-20 flex h-16 shrink-0 items-center gap-4 border-b bg-white/90 px-5 backdrop-blur">
           <button
             className="lg:hidden"
             onClick={() => setOpen(true)}
@@ -279,21 +272,14 @@ function AdminShell() {
           </button>
 
           <div className="ml-auto flex items-center gap-2">
-            <span
-              className={`rounded-full px-2.5 py-1 text-xs font-bold uppercase ${statusClass(
-                admin.status
-              )}`}
-            >
-              {admin.role}
-            </span>
-
-            <span className="hidden text-sm text-slate-500 sm:block">
-              {admin.email}
-            </span>
+            <button onClick={logout} className="inline-flex items-center gap-1.5 rounded-lg bg-[#78081c] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#5a0615] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#c8a24a] focus:ring-offset-2" title="Logout">
+              <LogOut size={15} />
+              Logout
+            </button>
           </div>
         </header>
 
-        <main className="p-5 sm:p-8">
+        <main className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-8">
           <Routes>
             <Route
               path="dashboard"
