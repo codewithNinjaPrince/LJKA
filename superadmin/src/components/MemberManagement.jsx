@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, RefreshCw, X } from "lucide-react";
+import { Download, Plus, RefreshCw, X } from "lucide-react";
 import { toast } from "react-toastify";
 import locationData from "@indiaLocations";
 import { adminApi } from "../services/adminApi.js";
@@ -46,7 +46,7 @@ const Badge = ({ value }) => (
   <span className={`rounded-full px-2.5 py-1 text-xs font-bold uppercase ${statusClass(value)}`}>{value}</span>
 );
 
-export default function MemberManagement({ token, canCreate, canUpdate }) {
+export default function MemberManagement({ token, canCreate, canUpdate, canExport }) {
   const [members, setMembers] = useState([]);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState({ kyc: "", payment: "", account: "", sort: "kyc_completed_first" });
@@ -59,6 +59,7 @@ export default function MemberManagement({ token, canCreate, canUpdate }) {
   const [selectedMember, setSelectedMember] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   const set = (key, value) => setForm((current) => {
     if (key === "state") return { ...current, state: value, district: "", tehsil: "" };
@@ -167,6 +168,26 @@ export default function MemberManagement({ token, canCreate, canUpdate }) {
     if (member) setSelectedMember(member);
   };
 
+  const exportMembers = async () => {
+    setIsExporting(true);
+    try {
+      const response = await adminApi(token).get("/members/export", { responseType: "blob" });
+      const url = URL.createObjectURL(new Blob([response.data], { type: response.headers["content-type"] }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `LJKA-Members-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success("Member Excel export downloaded");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to export members");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const payload = () => {
     const state = stateOptions.find((item) => String(item.code) === String(form.state));
     const district = districtOptions.find((item) => String(item.code) === String(form.district));
@@ -243,8 +264,9 @@ export default function MemberManagement({ token, canCreate, canUpdate }) {
         <h2 className="text-2xl font-bold text-[#5a0615]">Members</h2>
         <p className="mt-1 text-sm text-slate-500">{pagination.total.toLocaleString("en-IN")} members. KYC-complete members are shown first by default.</p>
       </div>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         {canCreate && <button onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-[#78081c] px-3 py-2 text-sm font-semibold text-white"><Plus size={15} />Create member</button>}
+        {canExport && <button onClick={exportMembers} disabled={isExporting} className="inline-flex items-center gap-2 rounded-lg border border-[#c8a24a] bg-[#fdf8e9] px-3 py-2 text-sm font-semibold text-[#78081c] transition hover:bg-[#f5ebcf] disabled:cursor-wait disabled:opacity-60"><Download size={15} />{isExporting ? "Preparing Excel…" : "Download all Excel"}</button>}
         <button onClick={load} disabled={isLoading} aria-live="polite" className={`inline-flex min-w-[112px] items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-all ${isLoading ? "cursor-wait border-[#78081c]/30 bg-[#78081c]/5 text-[#78081c] shadow-sm" : "bg-white hover:border-[#78081c]/40 hover:bg-[#78081c]/5 hover:text-[#78081c]"}`}><span className={`grid h-5 w-5 place-items-center rounded-full ${isLoading ? "bg-[#78081c] text-white" : "bg-slate-100 text-slate-600"}`}><RefreshCw size={13} className={isLoading ? "animate-spin" : ""} /></span>{isLoading ? "Refreshing" : "Refresh"}</button>
       </div>
     </div>

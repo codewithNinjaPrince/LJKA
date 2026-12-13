@@ -1035,9 +1035,14 @@ export const userCreateDonation = async (req, res) => {
 };
 export const userListMyDonations = async (req, res) => {
   const { page, limit } = parsePagination(req);
+  const status = String(req.query.status || "").trim().toLowerCase();
+  const donationFilter = {
+    donorId: req.userId,
+    ...(status === "success" ? { paymentStatus: "success" } : {}),
+  };
   const [total, donations, supportStats, totalSahyogCases] = await Promise.all([
-    Donation.countDocuments({ donorId: req.userId }),
-    Donation.find({ donorId: req.userId })
+    Donation.countDocuments(donationFilter),
+    Donation.find(donationFilter)
       .populate({ path: "sahyogId", select: "sahyogId dateOfDeath memberId", populate: { path: "memberId", select: "fullName memberId" } })
       .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)

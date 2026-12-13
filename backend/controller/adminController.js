@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import validator from "validator";
+import XLSX from "xlsx";
 
 import Admin from "../models/adminModel.js";
 import User, { createPublicSearchTerms } from "../models/userModel.js";
@@ -963,6 +964,84 @@ export const listManagedMembers = async (
             totalPages: Math.max(Math.ceil(total / limit), 1),
         },
     });
+};
+
+// Superadmin-only full member snapshot. This intentionally ignores the table's
+// current filters and pagination so the downloaded file always contains every
+// member record that exists at the exact time the export is requested.
+export const exportManagedMembers = async (req, res) => {
+    try {
+        const members = await User.find({})
+            .select("-password -passwordChangeTokenHash")
+            .sort({ createdAt: 1, _id: 1 })
+            .lean();
+
+        const date = (value) => value ? new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "";
+        const yesNo = (value) => value ? "Yes" : "No";
+        const rows = members.map((member, index) => ({
+            "Serial No.": index + 1,
+            "Member ID": member.memberId || "",
+            "Full Name": member.fullName || "",
+            "Email": member.email || "",
+            "Mobile": member.mobile || "",
+            "Father / Husband Name": member.fatherHusbandName || "",
+            "Aadhaar Number": member.aadhaar || "",
+            "Date of Birth": member.dob ? new Date(member.dob).toLocaleDateString("en-IN") : "",
+            "Gender": member.gender || "",
+            "Address": member.address?.address || "",
+            "Town / Village": member.address?.townVillage || "",
+            "Tehsil": member.address?.tehsilName || "",
+            "Tehsil Code": member.address?.tehsilCode ?? "",
+            "District": member.address?.districtName || "",
+            "District Code": member.address?.districtCode ?? "",
+            "State": member.address?.stateName || "",
+            "State Code": member.address?.stateCode ?? "",
+            "Pincode": member.address?.pincode || "",
+            "Employment Status": member.employmentStatus || "",
+            "Occupation": member.occupation || "",
+            "Nominee Name": member.nominee?.name || "",
+            "Nominee Mobile": member.nominee?.mobile || "",
+            "Nominee Aadhaar": member.nominee?.aadhaar || "",
+            "Nominee Relationship": member.nominee?.relationship || "",
+            "Referral Code": member.referralCode || "",
+            "KYC Completed": yesNo(member.kycCompleted),
+            "KYC Completed At": date(member.kycCompletedAt),
+            "KYC Consent Accepted At": date(member.kycConsentAcceptedAt),
+            "Account Status": member.accountStatus || "",
+            "Membership Status": member.membershipStatus || "",
+            "Membership Payment Status": member.membershipPaymentStatus || "",
+            "Membership Start Date": date(member.membershipStartDate),
+            "Membership Expires At": date(member.membershipExpiresAt),
+            "First Vyawastha Shulk Waived": yesNo(member.firstVyawasthaShulkWaived),
+            "Referral Discount Amount": member.firstVyawasthaDiscountAmount ?? 0,
+            "Referral Discount Code": member.firstVyawasthaDiscountReferralCode || "",
+            "Referral Discount Consumed At": date(member.firstVyawasthaDiscountConsumedAt),
+            "Email Verified": yesNo(member.emailVerified),
+            "Mobile Verified": yesNo(member.mobileVerified),
+            "Registered At": date(member.createdAt),
+            "Last Updated At": date(member.updatedAt),
+        }));
+
+        const sheet = XLSX.utils.json_to_sheet(rows);
+        sheet["!freeze"] = { xSplit: 0, ySplit: 1 };
+        sheet["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { c: 0, r: 0 }, e: { c: Math.max(Object.keys(rows[0] || {}).length - 1, 0), r: Math.max(rows.length, 1) } }) };
+        sheet["!cols"] = Object.keys(rows[0] || { "Member ID": "" }).map((key) => ({ wch: Math.min(Math.max(key.length + 2, 14), 28) }));
+
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, sheet, "Members");
+        const exportedAt = new Date().toISOString().slice(0, 10);
+        const filename = `LJKA-Members-${exportedAt}.xlsx`;
+        const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx", compression: true });
+
+        await audit(req, { action: "members_exported", module: "members", metadata: { count: members.length } });
+        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+        res.setHeader("Cache-Control", "no-store");
+        return res.send(buffer);
+    } catch (error) {
+        console.error("EXPORT MEMBERS ERROR:", error);
+        return res.status(500).json({ success: false, message: "Unable to export members" });
+    }
 };
 
 export const getManagedMember = async (req, res) => {

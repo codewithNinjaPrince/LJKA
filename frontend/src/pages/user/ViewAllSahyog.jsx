@@ -19,7 +19,7 @@ const ViewAllSahyog = () => {
   const [supportSummary, setSupportSummary] = useState(null);
 
   useEffect(() => {
-    fetch(`${backendUrl}/api/user/donations?limit=100`, {
+    fetch(`${backendUrl}/api/user/donations?limit=100&status=success`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((response) => (response.ok ? response.json() : Promise.reject()))
@@ -44,7 +44,7 @@ const ViewAllSahyog = () => {
             <div>
               <p className="text-xs font-bold uppercase tracking-[.16em] text-[var(--ljka-gold-dark)]">My Sahyog</p>
               <h1 className="mt-1 text-2xl font-bold text-[var(--ljka-primary)]">Your contributions</h1>
-              <p className="mt-2 text-sm text-[var(--ljka-muted)]">See who you supported, when you contributed, and whether the transaction has been verified.</p>
+              <p className="mt-2 text-sm text-[var(--ljka-muted)]">See your verified Sahyog contributions and the members you supported.</p>
             </div>
           </div>
 
@@ -53,7 +53,7 @@ const ViewAllSahyog = () => {
           {supportSummary?.supportedCases > 0 && <section className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-emerald-700">Your Sahyog support</p><p className="mt-1 text-2xl font-bold text-emerald-900">₹{Number(supportSummary.verifiedAmount || 0).toLocaleString("en-IN")}</p></div><span className="rounded-lg bg-white px-3 py-2 text-sm font-bold text-emerald-800">{supportSummary.donationPercentage || 0}%</span></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-emerald-100"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${Math.min(100, supportSummary.donationPercentage || 0)}%` }} /></div><p className="mt-3 text-sm font-medium text-emerald-800">Supported {supportSummary.supportedCases} of {supportSummary.totalSahyogCases || 0} Sahyog members.</p></section>}
 
           {!donations.length && !message && (
-            <p className="mt-8 rounded-xl bg-[var(--ljka-bg)] p-5 text-center text-[var(--ljka-muted)]">You have not submitted any Sahyog contributions yet.</p>
+            <p className="mt-8 rounded-xl bg-[var(--ljka-bg)] p-5 text-center text-[var(--ljka-muted)]">You do not have any verified Sahyog contributions yet.</p>
           )}
 
           <div className="mt-8 grid gap-4">
