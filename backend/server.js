@@ -19,6 +19,7 @@ import adminMemberUpdateRouter from "./routes/adminMemberUpdateRoute.js";
 import adminRouter from "./routes/adminRoute.js";
 import publicSahyogRouter from "./routes/publicSahyogRoute.js";
 import vyawasthaPaymentRoute from "./routes/vyawasthaPaymentRoute.js";
+import whatsappRouter from "./routes/whatsappRoutes.js";
 
 
 const app = express();
@@ -50,6 +51,7 @@ app.use(
   adminMemberUpdateRouter
 );
 app.use("/api/admin", adminRouter);
+app.use("/api/whatsapp", whatsappRouter);
 
 // Root
 app.get("/", (req, res) => {
