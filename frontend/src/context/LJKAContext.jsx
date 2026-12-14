@@ -11,6 +11,10 @@ import axios from "axios";
 
 export const LJKAContext = createContext(null);
 
+const MEMBER_IDLE_TIMEOUT_MS = 24 * 60 * 60 * 1000;
+const MEMBER_IDLE_STORAGE_KEY = "ljka_member_last_activity_at";
+const MEMBER_ACTIVITY_SYNC_MS = 15 * 60 * 1000;
+
 const LJKAContextProvider = ({ children }) => {
 
   const navigate = useNavigate();
@@ -186,6 +190,7 @@ const LJKAContextProvider = ({ children }) => {
         localStorage.removeItem(
           "kycCompleted"
         );
+        localStorage.removeItem(MEMBER_IDLE_STORAGE_KEY);
 
         setToken("");
 
@@ -226,6 +231,7 @@ const LJKAContextProvider = ({ children }) => {
     localStorage.removeItem(
       "kycCompleted"
     );
+    localStorage.removeItem(MEMBER_IDLE_STORAGE_KEY);
     sessionStorage.removeItem("ljka_kyc_draft");
     sessionStorage.removeItem("ljka_kyc_draft_consent");
     sessionStorage.removeItem("ljka_kyc_update_draft");
@@ -277,6 +283,53 @@ const LJKAContextProvider = ({ children }) => {
 
     initializeApp();
   }, [getUserProfile, getSahyogAlert]);
+
+  useEffect(() => {
+    if (!token) return undefined;
+
+    let lastServerSyncAt = 0;
+    const clearExpiredSession = () => {
+      localStorage.removeItem("token");
+      localStorage.removeItem("userName");
+      localStorage.removeItem("kycCompleted");
+      localStorage.removeItem(MEMBER_IDLE_STORAGE_KEY);
+      setToken("");
+      setUser(null);
+      navigate("/login", { replace: true });
+      toast.info("Your session expired after 24 hours of inactivity. Please log in again.");
+    };
+    const storedActivity = Number(localStorage.getItem(MEMBER_IDLE_STORAGE_KEY));
+    if (storedActivity && Date.now() - storedActivity >= MEMBER_IDLE_TIMEOUT_MS) {
+      clearExpiredSession();
+      return undefined;
+    }
+    if (!storedActivity) localStorage.setItem(MEMBER_IDLE_STORAGE_KEY, String(Date.now()));
+
+    const recordActivity = () => {
+      const now = Date.now();
+      const latest = Number(localStorage.getItem(MEMBER_IDLE_STORAGE_KEY));
+      if (latest && now - latest >= MEMBER_IDLE_TIMEOUT_MS) {
+        clearExpiredSession();
+        return;
+      }
+      localStorage.setItem(MEMBER_IDLE_STORAGE_KEY, String(now));
+      if (now - lastServerSyncAt >= MEMBER_ACTIVITY_SYNC_MS) {
+        lastServerSyncAt = now;
+        getUserProfile();
+      }
+    };
+    const checkIdle = () => {
+      const latest = Number(localStorage.getItem(MEMBER_IDLE_STORAGE_KEY));
+      if (latest && Date.now() - latest >= MEMBER_IDLE_TIMEOUT_MS) clearExpiredSession();
+    };
+    const events = ["pointerdown", "keydown", "touchstart", "scroll"];
+    events.forEach((event) => window.addEventListener(event, recordActivity, { passive: true }));
+    const timer = window.setInterval(checkIdle, 60_000);
+    return () => {
+      events.forEach((event) => window.removeEventListener(event, recordActivity));
+      window.clearInterval(timer);
+    };
+  }, [token, navigate, getUserProfile]);
 
   // Alerts are managed independently of a visitor's session. Refreshing them
   // while the site remains open lets a newly published alert appear without a

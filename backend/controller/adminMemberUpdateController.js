@@ -80,7 +80,7 @@ const reviewFields = async (req, res, action, fieldsToReview) => {
       // later chooses "approve all" for the remaining fields.
       const fieldsBeingApproved = fields.filter((field) => !reviews[field]?.status);
       const candidate = profileWithApprovedChanges(user, request, fieldsBeingApproved);
-      const { error, data } = await validateMemberDetails(candidate, { requireAadhaar: true });
+      const { error, data } = await validateMemberDetails(candidate, { requireAadhaar: true, existingDob: user.dob });
       if (error) return res.status(422).json({ success: false, message: `Cannot approve: ${error}` });
 
       const uniqueFields = new Set(fieldsBeingApproved);

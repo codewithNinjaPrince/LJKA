@@ -892,65 +892,58 @@ export const listActivity = async (
 /* MANAGED MEMBERS                                                            */
 /* -------------------------------------------------------------------------- */
 
+const managedMemberFilter = (query = {}) => {
+    const search = String(query.search || "").trim();
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const filter = search ? { $or: ["fullName", "email", "memberId", "mobile"].map((field) => ({ [field]: new RegExp(escapedSearch, "i") })) } : {};
+    const kyc = String(query.kyc || "").toLowerCase();
+    const payment = String(query.payment || "").toLowerCase();
+    const account = String(query.account || "").toLowerCase();
+    if (kyc === "completed") filter.kycCompleted = true;
+    if (kyc === "pending") filter.kycCompleted = false;
+    if (["pending", "paid", "failed"].includes(payment)) filter.membershipPaymentStatus = payment;
+    if (["active", "disabled", "deceased"].includes(account)) filter.accountStatus = account;
+    return filter;
+};
+
+const managedMemberSort = (sort) => ({
+    newest: { createdAt: -1, _id: -1 },
+    oldest: { createdAt: 1, _id: 1 },
+    kyc_completed_first: { kycCompleted: -1, createdAt: -1, _id: -1 },
+    kyc_pending_first: { kycCompleted: 1, createdAt: -1, _id: -1 },
+}[sort] || { kycCompleted: -1, createdAt: -1, _id: -1 });
+
+const memberIdNumberStage = {
+    $addFields: {
+        memberIdNumber: {
+            $convert: {
+                input: {
+                    $let: {
+                        vars: { matched: { $regexFind: { input: { $ifNull: ["$memberId", ""] }, regex: "(\\d+)$" } } },
+                        in: { $arrayElemAt: ["$$matched.captures", 0] },
+                    },
+                },
+                to: "long", onError: 0, onNull: 0,
+            },
+        },
+    },
+};
+
 export const listManagedMembers = async (
     req,
     res
 ) => {
-    const search = String(
-        req.query.search || ""
-    ).trim();
-    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-    const filter = search
-        ? {
-            $or: [
-                "fullName",
-                "email",
-                "memberId",
-                "mobile",
-            ].map(
-                (field) => ({
-                    [field]:
-                        new RegExp(
-                            escapedSearch,
-                            "i"
-                        ),
-                })
-            ),
-        }
-        : {};
-
-    const kyc = String(req.query.kyc || "").toLowerCase();
-    const payment = String(req.query.payment || "").toLowerCase();
-    const account = String(req.query.account || "").toLowerCase();
+    const filter = managedMemberFilter(req.query);
     const sort = String(req.query.sort || "kyc_completed_first").toLowerCase();
     const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
     const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100);
 
-    if (kyc === "completed") filter.kycCompleted = true;
-    if (kyc === "pending") filter.kycCompleted = false;
-    if (["pending", "paid", "failed"].includes(payment)) {
-        filter.membershipPaymentStatus = payment;
-    }
-    if (["active", "disabled", "deceased"].includes(account)) {
-        filter.accountStatus = account;
-    }
-
-    const sortBy = {
-        newest: { createdAt: -1, _id: -1 },
-        oldest: { createdAt: 1, _id: 1 },
-        kyc_completed_first: { kycCompleted: -1, createdAt: -1, _id: -1 },
-        kyc_pending_first: { kycCompleted: 1, createdAt: -1, _id: -1 },
-    }[sort] || { kycCompleted: -1, createdAt: -1, _id: -1 };
-
     const memberFields = "fullName email mobile memberId kycCompleted kycCompletedAt membershipPaymentStatus membershipStatus membershipExpiresAt accountStatus referralCode createdAt";
+    const idSort = sort === "member_id_asc" || sort === "member_id_desc";
     const [members, total] = await Promise.all([
-        User.find(filter)
-            .select(memberFields)
-            .sort(sortBy)
-            .skip((page - 1) * limit)
-            .limit(limit)
-            .lean(),
+        idSort
+            ? User.aggregate([{ $match: filter }, memberIdNumberStage, { $sort: { memberIdNumber: sort === "member_id_asc" ? 1 : -1, _id: sort === "member_id_asc" ? 1 : -1 } }, { $skip: (page - 1) * limit }, { $limit: limit }, { $project: { fullName: 1, email: 1, mobile: 1, memberId: 1, kycCompleted: 1, kycCompletedAt: 1, membershipPaymentStatus: 1, membershipStatus: 1, membershipExpiresAt: 1, accountStatus: 1, referralCode: 1, createdAt: 1 } }])
+            : User.find(filter).select(memberFields).sort(managedMemberSort(sort)).skip((page - 1) * limit).limit(limit).lean(),
         User.countDocuments(filter),
     ]);
 
@@ -966,15 +959,23 @@ export const listManagedMembers = async (
     });
 };
 
-// Superadmin-only full member snapshot. This intentionally ignores the table's
-// current filters and pagination so the downloaded file always contains every
-// member record that exists at the exact time the export is requested.
+// Password-confirmed export of the exact filtered and sorted member result.
 export const exportManagedMembers = async (req, res) => {
     try {
-        const members = await User.find({})
-            .select("-password -passwordChangeTokenHash")
-            .sort({ createdAt: 1, _id: 1 })
-            .lean();
+        const password = String(req.body?.password || "");
+        if (!password) return res.status(400).json({ success: false, message: "Enter your login password to export member data" });
+        const admin = await Admin.findById(req.admin._id).select("+password");
+        if (!admin || !(await bcrypt.compare(password, admin.password))) {
+            return res.status(401).json({ success: false, message: "Incorrect password. Member data was not exported." });
+        }
+        const filters = req.body?.filters || {};
+        const sort = String(filters.sort || "kyc_completed_first").toLowerCase();
+        const filter = managedMemberFilter(filters);
+        const idSort = sort === "member_id_asc" || sort === "member_id_desc";
+        const includeAadhaar = req.admin.role === "superadmin";
+        const members = await (idSort
+            ? User.aggregate([{ $match: filter }, memberIdNumberStage, { $sort: { memberIdNumber: sort === "member_id_asc" ? 1 : -1, _id: sort === "member_id_asc" ? 1 : -1 } }])
+            : User.find(filter).sort(managedMemberSort(sort)).lean())
 
         const date = (value) => value ? new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "";
         const yesNo = (value) => value ? "Yes" : "No";
@@ -985,7 +986,7 @@ export const exportManagedMembers = async (req, res) => {
             "Email": member.email || "",
             "Mobile": member.mobile || "",
             "Father / Husband Name": member.fatherHusbandName || "",
-            "Aadhaar Number": member.aadhaar || "",
+            "Aadhaar Number": includeAadhaar ? (member.aadhaar || "") : "",
             "Date of Birth": member.dob ? new Date(member.dob).toLocaleDateString("en-IN") : "",
             "Gender": member.gender || "",
             "Address": member.address?.address || "",
@@ -1033,7 +1034,7 @@ export const exportManagedMembers = async (req, res) => {
         const filename = `LJKA-Members-${exportedAt}.xlsx`;
         const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx", compression: true });
 
-        await audit(req, { action: "members_exported", module: "members", metadata: { count: members.length } });
+        await audit(req, { action: "members_exported", module: "members", metadata: { count: members.length, filters } });
         res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
         res.setHeader("Cache-Control", "no-store");
@@ -1186,6 +1187,7 @@ export const updateManagedMember = async (
             requirePassword: false,
             requireAadhaar: !existing.aadhaar,
             requireReferral: Boolean(req.body.referralCode),
+            existingDob: existing.dob,
         }
     );
 

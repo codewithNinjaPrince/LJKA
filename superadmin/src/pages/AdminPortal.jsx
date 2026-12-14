@@ -318,7 +318,7 @@ function AdminShell() {
                     token={token}
                     canCreate={allowed("members", "create")}
                     canUpdate={allowed("members", "update")}
-                    canExport={isSuper}
+                    canExport={allowed("members", "view")}
                   />
                 ) : (
                   <Navigate

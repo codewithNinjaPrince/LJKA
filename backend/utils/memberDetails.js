@@ -19,7 +19,7 @@ export const buildAddress = (address = {}) => ({
   pincode: String(address.pincode || "").trim(),
 });
 
-export const validateMemberDetails = async (body, { requirePassword = false, requireAadhaar = false, requireReferral = false } = {}) => {
+export const validateMemberDetails = async (body, { requirePassword = false, requireAadhaar = false, requireReferral = false, existingDob = null } = {}) => {
   const fullName = String(body.fullName || "").trim();
   const email = String(body.email || "").trim().toLowerCase();
   const mobile = String(body.mobile || "").trim();
@@ -48,7 +48,11 @@ export const validateMemberDetails = async (body, { requirePassword = false, req
 
   const age = ageFromCalendarDate(dob);
   if (age < 18) return { error: "Member must be at least 18 years old" };
-  if (age >= 60) return { error: "Age must be below 60 years" };
+  const savedDob = parseCalendarDate(existingDob);
+  const keepsGrandfatheredDob = savedDob
+    && ageFromCalendarDate(savedDob) > 55
+    && savedDob.getTime() === dob.getTime();
+  if (age > 55 && !keepsGrandfatheredDob) return { error: "Member age must be between 18 and 55 years" };
   if (!GENDERS.includes(gender)) return { error: "Gender is required" };
 
   if (!Number.isInteger(address.stateCode) || !address.stateName) return { error: "State is required" };

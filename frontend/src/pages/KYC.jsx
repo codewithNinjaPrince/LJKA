@@ -34,8 +34,7 @@ const pad = (n) => String(n).padStart(2, "0");
 const toDateInputValue = (d) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-// Calendar bounds: can't pick a DOB younger than 18, and can't pick a DOB
-// that makes someone 60 or older.
+// Calendar bounds for a new or changed DOB: the member must be 18–55.
 const getDobBounds = () => {
   const today = new Date();
 
@@ -46,10 +45,10 @@ const getDobBounds = () => {
   ); // exactly 18 today
 
   const minDate = new Date(
-    today.getFullYear() - 60,
+    today.getFullYear() - 56,
     today.getMonth(),
     today.getDate() + 1
-  ); // one day short of turning 60 today
+  ); // one day after the 56th-birthday cutoff
 
   return { min: toDateInputValue(minDate), max: toDateInputValue(maxDate) };
 };
@@ -99,6 +98,7 @@ const KYC = () => {
     }
   });
   const [profileReady, setProfileReady] = useState(!isUpdateMode);
+  const [originalDob, setOriginalDob] = useState("");
   const profileLoadStarted = useRef(false);
   const submitInProgressRef = useRef(false);
   const justSubmittedRef = useRef(false);
@@ -337,6 +337,8 @@ const KYC = () => {
             profile.nominee?.relationship || "",
         };
 
+        setOriginalDob(profileFormData.dob);
+
         /*
          * =====================================================
          * SECOND: CHECK FOR AN UNFINISHED UPDATE DRAFT
@@ -478,6 +480,22 @@ const KYC = () => {
     });
   };
 
+  const handleDobChange = (value) => {
+    if (!value) {
+      handleChange("dob", value);
+      return;
+    }
+    const age = calculateAge(value);
+    const keepsGrandfatheredDob = isUpdateMode
+      && calculateAge(originalDob) > 55
+      && value === originalDob;
+    if (age === null || age < 18 || (age > 55 && !keepsGrandfatheredDob)) {
+      toastError("Please select a date of birth for an age between 18 and 55 years");
+      return;
+    }
+    handleChange("dob", value);
+  };
+
   const handleDigitsOnly = (name, max) => (e) => {
     const value = e.target.value.replace(/\D/g, "").slice(0, max);
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -523,14 +541,17 @@ const KYC = () => {
     }
 
     const age = calculateAge(formData.dob);
+    const keepsGrandfatheredDob = isUpdateMode
+      && calculateAge(originalDob) > 55
+      && formData.dob === originalDob;
 
     if (age < 18) {
       toastError("You must be at least 18 years old to continue");
       return;
     }
 
-    if (age >= 60) {
-      toastError("Age must be below 60 years to register");
+    if (age > 55 && !keepsGrandfatheredDob) {
+      toastError("Member age must be between 18 and 55 years");
       return;
     }
 
@@ -909,15 +930,15 @@ const KYC = () => {
                     type="date"
                     name="dob"
                     value={formData.dob}
-                    onChange={(e) => handleChange("dob", e.target.value)}
-                    min={dobBounds.min}
+                    onChange={(e) => handleDobChange(e.target.value)}
+                    min={isUpdateMode && calculateAge(originalDob) > 55 ? undefined : dobBounds.min}
                     max={dobBounds.max}
                     className="ljka-login-input"
                     required
                   />
 
                   <p className="mt-1.5 px-1 text-xs text-[var(--ljka-muted)]">
-                    Age must be 18 years or above and below 60 years.
+                    Age must be between 18 and 55 years.
                   </p>
                 </div>
               </div>

@@ -111,7 +111,7 @@ const submitMemberUpdateRequest = async (req, res) => {
     // as registration/KYC. This prevents invalid data from reaching admins.
     const { error, data } = await validateMemberDetails(
       mergeProfile(user, filteredChanges),
-      { requireAadhaar: true }
+      { requireAadhaar: true, existingDob: user.dob }
     );
     if (error) return res.status(400).json({ success: false, message: error });
 

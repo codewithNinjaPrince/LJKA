@@ -5,6 +5,7 @@ import crypto from "crypto";
 import userModel from "../models/userModel.js";
 import EmailOtp from "../models/emailOtpModel.js";
 import { isValidAadhaar } from "../utils/aadhaar.js";
+import { ageFromCalendarDate, parseCalendarDate } from "../utils/calendarDate.js";
 
 const createToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "2d" });
@@ -74,6 +75,9 @@ const loginUser = async (req, res) => {
         message: "Invalid email or password",
       });
     }
+
+    user.lastPortalActivityAt = new Date();
+    await user.save();
 
     const token = createToken(user._id);   // 5. GENERATE JWT
 
@@ -611,6 +615,16 @@ const updateUserProfile = async (req, res) => {
 
     if (!fatherHusbandName?.trim() || !/^\d{12}$/.test(aadhaar || "") || !dob || !gender) {
       return res.status(400).json({ success: false, message: "Please complete all required personal details" });
+    }
+
+    const submittedDob = parseCalendarDate(dob);
+    const currentDob = parseCalendarDate(user.dob);
+    const submittedAge = ageFromCalendarDate(submittedDob);
+    const keepsGrandfatheredDob = currentDob
+      && ageFromCalendarDate(currentDob) > 55
+      && currentDob.getTime() === submittedDob?.getTime();
+    if (!submittedDob || submittedAge < 18 || (submittedAge > 55 && !keepsGrandfatheredDob)) {
+      return res.status(400).json({ success: false, message: "Member age must be between 18 and 55 years" });
     }
 
     if (!address?.stateName?.trim() || !address?.districtName?.trim() || !address?.tehsilName?.trim() || !address?.townVillage?.trim() || !address?.address?.trim() || !/^\d{6}$/.test(address.pincode || "")) {

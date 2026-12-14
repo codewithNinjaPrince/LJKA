@@ -1,4 +1,4 @@
-import { lazy, Suspense, useContext, useEffect } from "react";
+import { Component, lazy, Suspense, useContext, useEffect } from "react";
 import { Routes, Route, useLocation, Navigate, } from "react-router-dom";
 import { LJKAContext } from "./context/LJKAContext";
 import PublicLayout from "./layouts/PublicLayout";
@@ -29,6 +29,28 @@ const ViewAllSahyog = lazy(() => import("./pages/user/ViewAllSahyog"));
 const UploadSahyog = lazy(() => import("./pages/user/UploadSahyog"));
 const RaiseClaim = lazy(() => import("./pages/user/RaiseClaim"));
 const VyawasthaShulk = lazy(() => import("./pages/user/VyawasthaShulk"));
+
+class PortalErrorBoundary extends Component {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error) {
+    const staleAsset = /Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed/i.test(error?.message || "");
+    const reloadKey = "ljka_portal_asset_recovery";
+    if (staleAsset && !sessionStorage.getItem(reloadKey)) {
+      sessionStorage.setItem(reloadKey, "1");
+      window.location.reload();
+    }
+  }
+
+  render() {
+    if (!this.state.hasError) return this.props.children;
+    return <div className="grid min-h-screen place-items-center bg-[var(--ljka-bg)] px-5 text-center"><div><h1 className="text-xl font-bold text-[#5a0615]">This page needs a refresh</h1><p className="mt-2 text-sm text-[var(--ljka-muted)]">Your portal session was updated in the background.</p><button onClick={() => window.location.reload()} className="mt-5 rounded-lg bg-[#78081c] px-4 py-2.5 text-sm font-bold text-white">Refresh page</button></div></div>;
+  }
+}
 
 const AuthRoute = ({ children }) => {
   const { token, user, appLoading } = useContext(LJKAContext);
@@ -126,6 +148,7 @@ const App = () => {
   }, [pathname]);
 
   return (
+    <PortalErrorBoundary>
     <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[var(--ljka-bg)] text-sm font-medium text-[var(--ljka-muted)]">Loading…</div>}>
     <Routes>
       <Route element={<PublicLayout />}>
@@ -198,6 +221,7 @@ const App = () => {
       </Route>
     </Routes>
     </Suspense>
+    </PortalErrorBoundary>
   );
 };
 

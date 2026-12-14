@@ -31,16 +31,35 @@ const emptyForm = {
   accountStatus: "active",
 };
 
+const pad = (value) => String(value).padStart(2, "0");
+const dobBounds = () => {
+  const today = new Date();
+  const asInput = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return {
+    min: asInput(new Date(today.getFullYear() - 56, today.getMonth(), today.getDate() + 1)),
+    max: asInput(new Date(today.getFullYear() - 18, today.getMonth(), today.getDate())),
+  };
+};
+const ageFromDob = (value) => {
+  if (!value) return null;
+  const dob = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(dob.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  if (today.getMonth() < dob.getMonth() || (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate())) age -= 1;
+  return age;
+};
+
 const statusClass = (value) =>
-  ({
-    active: "bg-emerald-100 text-emerald-800",
-    paid: "bg-emerald-100 text-emerald-800",
-    pending: "bg-amber-100 text-amber-800",
-    disabled: "bg-slate-200 text-slate-700",
-    rejected: "bg-rose-100 text-rose-800",
-    deceased: "bg-slate-200 text-slate-700",
-    completed: "bg-emerald-100 text-emerald-800",
-  }[String(value).toLowerCase()] || "bg-slate-100 text-slate-700");
+({
+  active: "bg-emerald-100 text-emerald-800",
+  paid: "bg-emerald-100 text-emerald-800",
+  pending: "bg-amber-100 text-amber-800",
+  disabled: "bg-slate-200 text-slate-700",
+  rejected: "bg-rose-100 text-rose-800",
+  deceased: "bg-slate-200 text-slate-700",
+  completed: "bg-emerald-100 text-emerald-800",
+}[String(value).toLowerCase()] || "bg-slate-100 text-slate-700");
 
 const Badge = ({ value }) => (
   <span className={`rounded-full px-2.5 py-1 text-xs font-bold uppercase ${statusClass(value)}`}>{value}</span>
@@ -48,20 +67,51 @@ const Badge = ({ value }) => (
 
 export default function MemberManagement({ token, canCreate, canUpdate, canExport }) {
   const [members, setMembers] = useState([]);
+
+  // Search input currently being typed
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState({ kyc: "", payment: "", account: "", sort: "kyc_completed_first" });
+
+  // Filters currently selected in dropdowns
+  const [filters, setFilters] = useState({
+    kyc: "",
+    payment: "",
+    account: "",
+    sort: "kyc_completed_first",
+  });
+
+  // Filters actually applied after clicking Search
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [appliedFilters, setAppliedFilters] = useState({
+    kyc: "",
+    payment: "",
+    account: "",
+    sort: "kyc_completed_first",
+  });
+
   const [page, setPage] = useState(1);
+  const [reloadKey, setReloadKey] = useState(0);
   const [pagination, setPagination] = useState({ page: 1, limit: 50, total: 0, totalPages: 1 });
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMember, setIsLoadingMember] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
+  const [originalDob, setOriginalDob] = useState("");
   const [selectedMember, setSelectedMember] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [showExportConfirm, setShowExportConfirm] = useState(false);
+  const [exportPassword, setExportPassword] = useState("");
 
   const set = (key, value) => setForm((current) => {
+    if (key === "dob" && value) {
+      const age = ageFromDob(value);
+      const keepsGrandfatheredDob = Boolean(editingId && ageFromDob(originalDob) > 55 && value === originalDob);
+      if (age === null || age < 18 || (age > 55 && !keepsGrandfatheredDob)) {
+        toast.error("Please select a date of birth for an age between 18 and 55 years");
+        return current;
+      }
+    }
     if (key === "state") return { ...current, state: value, district: "", tehsil: "" };
     if (key === "district") return { ...current, district: value, tehsil: "" };
     return { ...current, [key]: value };
@@ -78,43 +128,88 @@ export default function MemberManagement({ token, canCreate, canUpdate, canExpor
 
   const load = useCallback(async () => {
     setIsLoading(true);
+
     try {
       const response = await adminApi(token).get("/members", {
-        params: { search, ...filters, page, limit: 50 },
+        params: {
+          search: appliedSearch,
+          ...appliedFilters,
+          page,
+          limit: 50,
+        },
       });
+
       setMembers(response.data.members || []);
-      setPagination(response.data.pagination || { page: 1, limit: 50, total: 0, totalPages: 1 });
+
+      setPagination(
+        response.data.pagination || {
+          page: 1,
+          limit: 50,
+          total: 0,
+          totalPages: 1,
+        }
+      );
     } catch (error) {
-      toast.error(error.response?.data?.message || "Could not load members");
+      toast.error(
+        error.response?.data?.message || "Could not load members"
+      );
     } finally {
       setIsLoading(false);
     }
-  }, [token, search, filters, page]);
+  }, [token, appliedSearch, appliedFilters, page]);
 
   useEffect(() => {
     const timer = setTimeout(load, 250);
+
     return () => clearTimeout(timer);
-  }, [load]);
+  }, [load, reloadKey]);
 
   const updateFilter = (key, value) => {
-    setFilters((current) => ({ ...current, [key]: value }));
+    const updatedFilters = {
+      ...filters,
+      [key]: value,
+    };
+
+    setFilters(updatedFilters);
+    setAppliedFilters(updatedFilters);
     setPage(1);
   };
 
-  const clearFilters = () => {
-    setSearch("");
-    setFilters({ kyc: "", payment: "", account: "", sort: "kyc_completed_first" });
+  const applySearch = () => {
+    setAppliedSearch(search.trim());
+    setAppliedFilters({ ...filters });
     setPage(1);
+    setReloadKey((current) => current + 1);
+  };
+
+  const clearFilters = () => {
+    const defaultFilters = {
+      kyc: "",
+      payment: "",
+      account: "",
+      sort: "kyc_completed_first",
+    };
+
+    setSearch("");
+    setFilters(defaultFilters);
+
+    setAppliedSearch("");
+    setAppliedFilters(defaultFilters);
+
+    setPage(1);
+    setReloadKey((current) => current + 1);
   };
 
   const close = () => {
     setIsDialogOpen(false);
     setEditingId(null);
+    setOriginalDob("");
     setForm(emptyForm);
   };
 
   const openCreate = () => {
     setEditingId(null);
+    setOriginalDob("");
     setForm(emptyForm);
     setIsDialogOpen(true);
   };
@@ -136,6 +231,7 @@ export default function MemberManagement({ token, canCreate, canUpdate, canExpor
     const member = await loadMember(summary._id);
     if (!member) return;
     setEditingId(member._id);
+    setOriginalDob(dateInputValue(member.dob));
     setForm({
       ...emptyForm,
       fullName: member.fullName || "",
@@ -168,10 +264,21 @@ export default function MemberManagement({ token, canCreate, canUpdate, canExpor
     if (member) setSelectedMember(member);
   };
 
-  const exportMembers = async () => {
+  const exportMembers = async (event) => {
+    event.preventDefault();
     setIsExporting(true);
     try {
-      const response = await adminApi(token).get("/members/export", { responseType: "blob" });
+      const response = await adminApi(token).post(
+        "/members/export",
+        {
+          password: exportPassword,
+          filters: {
+            search: appliedSearch,
+            ...appliedFilters,
+          },
+        },
+        { responseType: "blob" }
+      );
       const url = URL.createObjectURL(new Blob([response.data], { type: response.headers["content-type"] }));
       const link = document.createElement("a");
       link.href = url;
@@ -181,8 +288,13 @@ export default function MemberManagement({ token, canCreate, canUpdate, canExpor
       link.remove();
       URL.revokeObjectURL(url);
       toast.success("Member Excel export downloaded");
+      setShowExportConfirm(false);
+      setExportPassword("");
     } catch (error) {
-      toast.error(error.response?.data?.message || "Unable to export members");
+      if (error.response?.data instanceof Blob) {
+        const detail = await error.response.data.text();
+        try { toast.error(JSON.parse(detail).message || "Unable to export members"); } catch { toast.error("Unable to export members"); }
+      } else toast.error(error.response?.data?.message || "Unable to export members");
     } finally {
       setIsExporting(false);
     }
@@ -257,6 +369,8 @@ export default function MemberManagement({ token, canCreate, canUpdate, canExpor
   );
 
   const loadingLabel = members.length ? "Updating list…" : "Loading members…";
+  const dobLimit = useMemo(dobBounds, []);
+  const keepsGrandfatheredDob = Boolean(editingId && ageFromDob(originalDob) > 55 && form.dob === originalDob);
 
   return <>
     <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
@@ -266,40 +380,130 @@ export default function MemberManagement({ token, canCreate, canUpdate, canExpor
       </div>
       <div className="flex flex-wrap gap-3">
         {canCreate && <button onClick={openCreate} className="inline-flex items-center gap-2 rounded-lg bg-[#78081c] px-3 py-2 text-sm font-semibold text-white"><Plus size={15} />Create member</button>}
-        {canExport && <button onClick={exportMembers} disabled={isExporting} className="inline-flex items-center gap-2 rounded-lg border border-[#c8a24a] bg-[#fdf8e9] px-3 py-2 text-sm font-semibold text-[#78081c] transition hover:bg-[#f5ebcf] disabled:cursor-wait disabled:opacity-60"><Download size={15} />{isExporting ? "Preparing Excel…" : "Download all Excel"}</button>}
-        <button onClick={load} disabled={isLoading} aria-live="polite" className={`inline-flex min-w-[112px] items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-all ${isLoading ? "cursor-wait border-[#78081c]/30 bg-[#78081c]/5 text-[#78081c] shadow-sm" : "bg-white hover:border-[#78081c]/40 hover:bg-[#78081c]/5 hover:text-[#78081c]"}`}><span className={`grid h-5 w-5 place-items-center rounded-full ${isLoading ? "bg-[#78081c] text-white" : "bg-slate-100 text-slate-600"}`}><RefreshCw size={13} className={isLoading ? "animate-spin" : ""} /></span>{isLoading ? "Refreshing" : "Refresh"}</button>
+        {canExport && <button onClick={() => setShowExportConfirm(true)} disabled={isExporting} className="inline-flex items-center gap-2 rounded-lg border border-[#c8a24a] bg-[#fdf8e9] px-3 py-2 text-sm font-semibold text-[#78081c] transition hover:bg-[#f5ebcf] disabled:cursor-wait disabled:opacity-60"><Download size={15} />Download Excel</button>}
+        <button
+          onClick={() => setReloadKey((current) => current + 1)} disabled={isLoading} aria-live="polite" className={`inline-flex min-w-[112px] items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-all ${isLoading ? "cursor-wait border-[#78081c]/30 bg-[#78081c]/5 text-[#78081c] shadow-sm" : "bg-white hover:border-[#78081c]/40 hover:bg-[#78081c]/5 hover:text-[#78081c]"}`}><span className={`grid h-5 w-5 place-items-center rounded-full ${isLoading ? "bg-[#78081c] text-white" : "bg-slate-100 text-slate-600"}`}><RefreshCw size={13} className={isLoading ? "animate-spin" : ""} /></span>{isLoading ? "Refreshing" : "Refresh"}</button>
       </div>
     </div>
     <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))]">
-      <input className="w-full rounded-lg border bg-white p-3" placeholder="Search name, email, member ID or mobile" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
-      <select value={filters.kyc} onChange={(event) => updateFilter("kyc", event.target.value)} className="rounded-lg border bg-white p-3 text-sm"><option value="">All KYC statuses</option><option value="completed">KYC completed</option><option value="pending">KYC incomplete</option></select>
-      <select value={filters.payment} onChange={(event) => updateFilter("payment", event.target.value)} className="rounded-lg border bg-white p-3 text-sm"><option value="">All payment statuses</option><option value="paid">Payment verified</option><option value="pending">Payment pending</option><option value="failed">Payment failed</option></select>
-      <select value={filters.account} onChange={(event) => updateFilter("account", event.target.value)} className="rounded-lg border bg-white p-3 text-sm"><option value="">All account statuses</option><option value="active">Active</option><option value="disabled">Disabled</option><option value="deceased">Deceased</option></select>
-      <select value={filters.sort} onChange={(event) => updateFilter("sort", event.target.value)} className="rounded-lg border bg-white p-3 text-sm"><option value="kyc_completed_first">KYC completed first</option><option value="kyc_pending_first">KYC incomplete first</option><option value="newest">Registration: newest first</option><option value="oldest">Registration: oldest first</option></select>
+
+      {/* Search */}
+      <input
+        className="w-full rounded-lg border bg-white p-3"
+        placeholder="Search name, email, member ID or mobile"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            applySearch();
+          }
+        }}
+      />
+
+      {/* KYC Filter */}
+      <select
+        value={filters.kyc}
+        onChange={(event) => updateFilter("kyc", event.target.value)}
+        className="rounded-lg border bg-white p-3 text-sm"
+      >
+        <option value="">All KYC statuses</option>
+        <option value="completed">KYC completed</option>
+        <option value="pending">KYC incomplete</option>
+      </select>
+
+      {/* Payment Filter */}
+      <select
+        value={filters.payment}
+        onChange={(event) => updateFilter("payment", event.target.value)}
+        className="rounded-lg border bg-white p-3 text-sm"
+      >
+        <option value="">All payment statuses</option>
+        <option value="paid">Payment verified</option>
+        <option value="pending">Payment pending</option>
+        <option value="failed">Payment failed</option>
+      </select>
+
+      {/* Account Filter */}
+      <select
+        value={filters.account}
+        onChange={(event) => updateFilter("account", event.target.value)}
+        className="rounded-lg border bg-white p-3 text-sm"
+      >
+        <option value="">All account statuses</option>
+        <option value="active">Active</option>
+        <option value="disabled">Disabled</option>
+        <option value="deceased">Deceased</option>
+      </select>
+
+      {/* Sorting */}
+      <select
+        value={filters.sort}
+        onChange={(event) => updateFilter("sort", event.target.value)}
+        className="rounded-lg border bg-white p-3 text-sm"
+      >
+        <option value="kyc_completed_first">KYC completed first</option>
+        <option value="kyc_pending_first">KYC incomplete first</option>
+        <option value="member_id_asc">Member ID: 1 to latest</option>
+        <option value="member_id_desc">Member ID: latest to 1</option>
+        <option value="newest">Registration: newest first</option>
+        <option value="oldest">Registration: oldest first</option>
+      </select>
+
     </div>
-    {(search || filters.kyc || filters.payment || filters.account || filters.sort !== "kyc_completed_first") && <button onClick={clearFilters} className="mb-4 text-sm font-semibold text-[#78081c] underline underline-offset-2">Clear search and filters</button>}
+
+    {/* Search and Clear Buttons */}
+    <div className="mb-4 flex flex-wrap items-center gap-3">
+
+      <button
+        type="button"
+        onClick={applySearch}
+        disabled={isLoading}
+        className="inline-flex items-center gap-2 rounded-lg bg-[#78081c] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5a0615] disabled:cursor-wait disabled:opacity-60"
+      >
+        <RefreshCw size={15} />
+        Search
+      </button>
+
+      {(search || filters.kyc || filters.payment ||
+        filters.account || filters.sort !== "kyc_completed_first" ||
+        appliedSearch || appliedFilters.kyc || appliedFilters.payment ||
+        appliedFilters.account ||
+        appliedFilters.sort !== "kyc_completed_first") && (
+
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="text-sm font-semibold text-[#78081c] underline underline-offset-2"
+          >
+            Clear search and filters
+          </button>
+        )}
+
+    </div>
+
     <div className="relative overflow-hidden rounded-xl border bg-white" aria-busy={isLoading} aria-live="polite">
       {isLoading && <div className="absolute inset-x-0 top-0 z-20 h-1 overflow-hidden bg-[#78081c]/10"><div className="h-full w-1/3 animate-[pulse_1s_ease-in-out_infinite] rounded-full bg-[#78081c]" /></div>}
       {isLoading && <div className="absolute inset-x-0 top-1 z-10 flex items-center justify-center gap-2 bg-white/90 px-4 py-2 text-xs font-bold uppercase tracking-wide text-[#78081c]"><span className="h-2 w-2 animate-pulse rounded-full bg-[#78081c]" />{loadingLabel}</div>}
       <div className={`overflow-x-auto transition-opacity duration-200 ${isLoading && members.length ? "opacity-55" : ""}`}>
-      <table className="min-w-full text-left text-sm">
-        <thead className="bg-slate-50 text-slate-500"><tr>{["Member", "Member ID", "Mobile", "KYC", "Payment", "Registered", "Actions"].map((label) => <th key={label} className="p-4 font-medium">{label}</th>)}</tr></thead>
-        <tbody>
-          {members.map((member) => (
-            <tr key={member._id} className="border-t">
-              <td className="p-4"><b>{upper(member.fullName)}</b><br /><span className="text-slate-500">{member.email}</span></td>
-              <td className="p-4">{member.memberId || "—"}</td>
-              <td className="p-4">{member.mobile || "—"}</td>
-              <td className="p-4"><Badge value={member.kycCompleted ? "completed" : "pending"} /></td>
-              <td className="p-4"><Badge value={member.membershipPaymentStatus || "pending"} /></td>
-              <td className="p-4 text-slate-500">{new Date(member.createdAt).toLocaleDateString("en-IN")}</td>
-              <td className="p-4"><div className="flex gap-3"><button disabled={isLoadingMember} onClick={() => openView(member)} className="font-semibold text-[#78081c] disabled:opacity-50">View</button>{canUpdate && <button disabled={isLoadingMember} onClick={() => openEdit(member)} className="font-semibold text-slate-700 disabled:opacity-50">Edit</button>}</div></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!isLoading && !members.length && <p className="p-6 text-slate-500">No matching members.</p>}
-      {isLoading && !members.length && <div className="space-y-3 p-4" aria-label="Loading members"><div className="h-12 animate-pulse rounded-lg bg-slate-100" /><div className="h-12 animate-pulse rounded-lg bg-slate-100" /><div className="h-12 animate-pulse rounded-lg bg-slate-100" /><div className="h-12 animate-pulse rounded-lg bg-slate-100" /></div>}
+        <table className="min-w-full text-left text-sm">
+          <thead className="bg-slate-50 text-slate-500"><tr>{["Member", "Member ID", "Mobile", "KYC", "Payment", "Registered", "Actions"].map((label) => <th key={label} className="p-4 font-medium">{label}</th>)}</tr></thead>
+          <tbody>
+            {members.map((member) => (
+              <tr key={member._id} className="border-t">
+                <td className="p-4"><b>{upper(member.fullName)}</b><br /><span className="text-slate-500">{member.email}</span></td>
+                <td className="p-4">{member.memberId || "—"}</td>
+                <td className="p-4">{member.mobile || "—"}</td>
+                <td className="p-4"><Badge value={member.kycCompleted ? "completed" : "pending"} /></td>
+                <td className="p-4"><Badge value={member.membershipPaymentStatus || "pending"} /></td>
+                <td className="p-4 text-slate-500">{new Date(member.createdAt).toLocaleDateString("en-IN")}</td>
+                <td className="p-4"><div className="flex gap-3"><button disabled={isLoadingMember} onClick={() => openView(member)} className="font-semibold text-[#78081c] disabled:opacity-50">View</button>{canUpdate && <button disabled={isLoadingMember} onClick={() => openEdit(member)} className="font-semibold text-slate-700 disabled:opacity-50">Edit</button>}</div></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!isLoading && !members.length && <p className="p-6 text-slate-500">No matching members.</p>}
+        {isLoading && !members.length && <div className="space-y-3 p-4" aria-label="Loading members"><div className="h-12 animate-pulse rounded-lg bg-slate-100" /><div className="h-12 animate-pulse rounded-lg bg-slate-100" /><div className="h-12 animate-pulse rounded-lg bg-slate-100" /><div className="h-12 animate-pulse rounded-lg bg-slate-100" /></div>}
       </div>
     </div>
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
@@ -307,6 +511,8 @@ export default function MemberManagement({ token, canCreate, canUpdate, canExpor
       <div className="flex items-center gap-2"><button disabled={isLoading || pagination.page <= 1} onClick={() => setPage((current) => current - 1)} className="rounded-lg border px-3 py-2 font-semibold disabled:opacity-40">Previous</button><span>Page {pagination.page} of {pagination.totalPages}</span><button disabled={isLoading || pagination.page >= pagination.totalPages} onClick={() => setPage((current) => current + 1)} className="rounded-lg border px-3 py-2 font-semibold disabled:opacity-40">Next</button></div>
     </div>
     {isLoadingMember && <p className="mt-3 text-sm font-medium text-[#78081c]">Loading member details…</p>}
+
+    {showExportConfirm && <div className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/45 p-4" role="dialog" aria-modal="true"><form onSubmit={exportMembers} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-wide text-[#a9822c]">Protected export</p><h3 className="mt-1 text-xl font-bold text-[#5a0615]">Confirm member data download</h3></div><button type="button" onClick={() => { setShowExportConfirm(false); setExportPassword(""); }} className="rounded-lg border p-2"><X size={16} /></button></div><p className="mt-3 text-sm leading-6 text-slate-600">This Excel file will include only the members matching the current search and filters. Enter your login password to continue.</p><label className="mt-5 block text-sm font-semibold">Your password<input required autoFocus type="password" value={exportPassword} onChange={(event) => setExportPassword(event.target.value)} className="mt-2 w-full rounded-lg border p-3" /></label><div className="mt-6 flex justify-end gap-3"><button type="button" onClick={() => { setShowExportConfirm(false); setExportPassword(""); }} className="rounded-lg border px-4 py-2.5 text-sm font-semibold">Cancel</button><button disabled={isExporting} className="inline-flex items-center gap-2 rounded-lg bg-[#78081c] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"><Download size={15} />{isExporting ? "Preparing…" : "Download Excel"}</button></div></form></div>}
 
     {isDialogOpen && (
       <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4">
@@ -326,7 +532,7 @@ export default function MemberManagement({ token, canCreate, canUpdate, canExpor
             {!editingId && field("Temporary password", <input required minLength={6} type="password" value={form.password} onChange={(event) => set("password", event.target.value)} className="mt-1 w-full rounded-lg border p-3" />)}
             {field("Father / Husband name", <input required value={form.fatherHusbandName} onChange={(event) => set("fatherHusbandName", event.target.value.toUpperCase())} className="mt-1 w-full rounded-lg border p-3" />)}
             {field("Aadhaar", <input required={!editingId} inputMode="numeric" maxLength={12} value={form.aadhaar} onChange={(event) => set("aadhaar", event.target.value.replace(/\D/g, "").slice(0, 12))} className="mt-1 w-full rounded-lg border p-3" />)}
-            {field("Date of birth", <input required type="date" value={form.dob} onChange={(event) => set("dob", event.target.value)} className="mt-1 w-full rounded-lg border p-3" />)}
+            {field("Date of birth", <span><input required type="date" min={keepsGrandfatheredDob ? undefined : dobLimit.min} max={dobLimit.max} value={form.dob} onChange={(event) => set("dob", event.target.value)} className="mt-1 w-full rounded-lg border p-3" /><small className="mt-1 block text-slate-500">New or changed DOB must be for age 18–55.</small></span>)}
             {field("Gender", <select required value={form.gender} onChange={(event) => set("gender", event.target.value)} className="mt-1 w-full rounded-lg border p-3"><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>)}
             {field("State", <select required value={form.state} onChange={(event) => set("state", event.target.value)} className="mt-1 w-full rounded-lg border p-3"><option value="">Select state</option>{stateOptions.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select>)}
             {field("District", <select required disabled={!form.state} value={form.district} onChange={(event) => set("district", event.target.value)} className="mt-1 w-full rounded-lg border p-3"><option value="">Select district</option>{districtOptions.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select>)}

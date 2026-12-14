@@ -9,6 +9,10 @@ const userSchema = new mongoose.Schema({
   // is enforced at authentication time without changing membership records.
   accountStatus: { type: String, enum: ["active", "disabled", "deceased"], default: "active", index: true },
 
+  // Updated by authenticated member requests. A session that has not been
+  // used for 24 hours is refused even if its JWT has not yet expired.
+  lastPortalActivityAt: { type: Date, default: null, index: true },
+
   passwordChangeVerifiedAt: {
     type: Date,
     default: null,
