@@ -9,7 +9,7 @@ const WHATSAPP_API_URL =
 export const sendWhatsAppTemplate = async ({
   to,
   templateName,
-  languageCode = "en",
+  languageCode = "en_US",
   bodyParameters = [],
 }) => {
   if (!PHONE_NUMBER_ID) {
@@ -20,48 +20,79 @@ export const sendWhatsAppTemplate = async ({
     throw new Error("WHATSAPP_ACCESS_TOKEN is not configured");
   }
 
+  if (!to) {
+    throw new Error("WhatsApp recipient number is required");
+  }
+
+  if (!templateName) {
+    throw new Error("WhatsApp template name is required");
+  }
+
+  const requestBody = {
+    messaging_product: "whatsapp",
+    to,
+    type: "template",
+    template: {
+      name: templateName,
+      language: {
+        code: languageCode,
+      },
+      ...(bodyParameters.length > 0 && {
+        components: [
+          {
+            type: "body",
+            parameters: bodyParameters.map((value) => ({
+              type: "text",
+              text: String(value),
+            })),
+          },
+        ],
+      }),
+    },
+  };
+
+  console.log("WhatsApp API URL:", WHATSAPP_API_URL);
+  console.log("WhatsApp request:", {
+    to,
+    templateName,
+    languageCode,
+    bodyParameters,
+  });
+
   const response = await fetch(WHATSAPP_API_URL, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${ACCESS_TOKEN}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      messaging_product: "whatsapp",
-      to,
-      type: "template",
-      template: {
-        name: templateName,
-        language: {
-          code: languageCode,
-        },
-        components:
-          bodyParameters.length > 0
-            ? [
-                {
-                  type: "body",
-                  parameters: bodyParameters.map((value) => ({
-                    type: "text",
-                    text: String(value),
-                  })),
-                },
-              ]
-            : undefined,
-      },
-    }),
+    body: JSON.stringify(requestBody),
   });
 
   const data = await response.json();
 
   if (!response.ok) {
-    console.error("WhatsApp API error:", data);
+    console.error("WhatsApp API error:", {
+      status: response.status,
+      statusText: response.statusText,
+      data,
+    });
 
-    throw new Error(
-      data?.error?.message || "Failed to send WhatsApp message"
-    );
+    const metaError = data?.error;
+
+    const errorMessage =
+      metaError?.message ||
+      data?.message ||
+      "Failed to send WhatsApp message";
+
+    const error = new Error(errorMessage);
+
+    error.status = response.status;
+    error.metaError = metaError || data;
+
+    throw error;
   }
 
-  console.log("WhatsApp message sent:", data);
+  console.log("WhatsApp message sent successfully:", data);
 
   return data;
 };
