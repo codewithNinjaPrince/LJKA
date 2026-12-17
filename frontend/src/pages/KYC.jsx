@@ -1278,7 +1278,7 @@ const KYC = () => {
 
             {!isUpdateMode && <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-lg border border-[#78081c]/15 bg-[#78081c]/[0.03] p-4">
               <input type="checkbox" checked={whatsappConsent} onChange={(e) => setWhatsappConsent(e.target.checked)} className="mt-1" />
-              <span className="text-sm leading-6">I agree to receive the one-time LJKA welcome message on my WhatsApp number after successful KYC. My consent time will be recorded with my KYC consent.</span>
+              <span className="text-sm leading-6">I agree to receive WhatsApp communications from LJKA.</span>
             </label>}
 
             {/* SUBMIT */}
