@@ -36,7 +36,8 @@ const sendWelcomeMessageOnce = async (user) => {
             }
         );
     } catch (error) {
-        console.error("WHATSAPP WELCOME MESSAGE ERROR:", error.message);
+        // Do not print member contact information or Meta response details.
+        console.error("WhatsApp welcome message request failed");
         await User.updateOne(
             { _id: claimed._id },
             { $set: { whatsappWelcomeMessageStatus: "failed", whatsappWelcomeMessageError: String(error.message || "Unable to send").slice(0, 500) } }

@@ -6,7 +6,6 @@ export const verifyWhatsAppWebhook = (req, res) => {
   const challenge = req.query["hub.challenge"];
 
   if (mode === "subscribe" && token === VERIFY_TOKEN) {
-    console.log("WhatsApp webhook verified successfully");
     return res.status(200).send(challenge);
   }
 
@@ -14,9 +13,6 @@ export const verifyWhatsAppWebhook = (req, res) => {
 };
 
 export const receiveWhatsAppWebhook = (req, res) => {
-  console.log("WhatsApp webhook received:");
-  console.log(JSON.stringify(req.body, null, 2));
-
   // Always acknowledge Meta quickly
   return res.sendStatus(200);
 };
