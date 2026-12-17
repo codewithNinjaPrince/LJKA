@@ -191,6 +191,8 @@ const LJKAContextProvider = ({ children }) => {
           "kycCompleted"
         );
         localStorage.removeItem(MEMBER_IDLE_STORAGE_KEY);
+        localStorage.removeItem("ljka_kyc_draft");
+        localStorage.removeItem("ljka_kyc_update_draft");
 
         setToken("");
 
@@ -232,10 +234,8 @@ const LJKAContextProvider = ({ children }) => {
       "kycCompleted"
     );
     localStorage.removeItem(MEMBER_IDLE_STORAGE_KEY);
-    sessionStorage.removeItem("ljka_kyc_draft");
-    sessionStorage.removeItem("ljka_kyc_draft_consent");
-    sessionStorage.removeItem("ljka_kyc_update_draft");
-    sessionStorage.removeItem("ljka_kyc_update_draft_consent");
+    localStorage.removeItem("ljka_kyc_draft");
+    localStorage.removeItem("ljka_kyc_update_draft");
     sessionStorage.removeItem(
       "ljka_kyc_in_progress"
     );
@@ -293,6 +293,8 @@ const LJKAContextProvider = ({ children }) => {
       localStorage.removeItem("userName");
       localStorage.removeItem("kycCompleted");
       localStorage.removeItem(MEMBER_IDLE_STORAGE_KEY);
+      localStorage.removeItem("ljka_kyc_draft");
+      localStorage.removeItem("ljka_kyc_update_draft");
       setToken("");
       setUser(null);
       navigate("/login", { replace: true });

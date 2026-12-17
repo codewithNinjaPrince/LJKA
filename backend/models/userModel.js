@@ -145,6 +145,20 @@ const userSchema = new mongoose.Schema({
     default: "1.0",
   },
 
+  // Explicit WhatsApp consent and the one-time welcome-template delivery log.
+  whatsappConsentAcceptedAt: { type: Date, default: null },
+  whatsappConsentVersion: { type: String, default: "1.0" },
+  whatsappWelcomeMessageStatus: {
+    type: String,
+    enum: ["not_sent", "attempted", "accepted", "failed"],
+    default: "not_sent",
+    index: true,
+  },
+  whatsappWelcomeMessageAttemptedAt: { type: Date, default: null },
+  whatsappWelcomeMessageSentAt: { type: Date, default: null },
+  whatsappWelcomeMessageId: { type: String, default: "" },
+  whatsappWelcomeMessageError: { type: String, default: "" },
+
 
 }, { timestamps: true });
 

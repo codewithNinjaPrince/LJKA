@@ -84,6 +84,10 @@ const exportUsers = async () => {
       KYC_Consent_Accepted_At: user.kycConsentAcceptedAt || "",
       KYC_Consent_Terms_Version: user.kycConsentTermsVersion || "",
       KYC_Consent_Privacy_Version: user.kycConsentPrivacyVersion || "",
+      WhatsApp_Consent_Accepted_At: user.whatsappConsentAcceptedAt || "",
+      WhatsApp_Consent_Version: user.whatsappConsentVersion || "",
+      WhatsApp_Welcome_Message_Status: user.whatsappWelcomeMessageStatus || "not_sent",
+      WhatsApp_Welcome_Message_Accepted_At: user.whatsappWelcomeMessageSentAt || "",
 
       // SEARCH TERMS
       Public_Search_Terms:

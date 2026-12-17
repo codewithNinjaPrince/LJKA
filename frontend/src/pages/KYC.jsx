@@ -82,10 +82,9 @@ const KYC = () => {
   const isUpdateMode = location.pathname === "/user/update-profile";
   // Keep drafts separate for each signed-in member and make them survive
   // navigation, refreshes and reopening the browser/app.
-  const draftOwner = user?._id || user?.id || user?.email || "current";
-  const KYC_DRAFT_KEY = `${isUpdateMode
-    ? "ljka_kyc_update_draft"
-    : "ljka_kyc_draft"}:${draftOwner}`;
+  // Logout clears these keys. Keeping a stable key prevents consent from
+  // disappearing while the user visits the policy pages or reopens a tab.
+  const KYC_DRAFT_KEY = isUpdateMode ? "ljka_kyc_update_draft" : "ljka_kyc_draft";
   const dobBounds = useMemo(getDobBounds, []);
 
   const [loading, setLoading] = useState(false);
@@ -93,6 +92,14 @@ const KYC = () => {
     try {
       const saved = localStorage.getItem(KYC_DRAFT_KEY);
       return Boolean(saved && JSON.parse(saved)?.kycConsent);
+    } catch {
+      return false;
+    }
+  });
+  const [whatsappConsent, setWhatsappConsent] = useState(() => {
+    try {
+      const saved = localStorage.getItem(KYC_DRAFT_KEY);
+      return Boolean(saved && JSON.parse(saved)?.whatsappConsent);
     } catch {
       return false;
     }
@@ -152,12 +159,12 @@ const KYC = () => {
     try {
       localStorage.setItem(
         KYC_DRAFT_KEY,
-        JSON.stringify({ formData, kycConsent })
+        JSON.stringify({ formData, kycConsent, whatsappConsent })
       );
     } catch (error) {
       console.error("Failed to save KYC draft:", error);
     }
-  }, [formData, kycConsent, KYC_DRAFT_KEY]);
+  }, [formData, kycConsent, whatsappConsent, KYC_DRAFT_KEY]);
 
   const stateOptions = [...locationData.states].sort((a, b) =>
     a.name.localeCompare(b.name)
@@ -511,6 +518,11 @@ const KYC = () => {
       return;
     }
 
+    if (!isUpdateMode && !whatsappConsent) {
+      toastError("Please provide WhatsApp consent to receive your one-time LJKA welcome message.");
+      return;
+    }
+
     // Prevent duplicate submissions immediately.
     // useRef is synchronous, unlike React state.
     if (submitInProgressRef.current) return;
@@ -664,6 +676,7 @@ const KYC = () => {
       },
 
       kycConsent: kycConsent,
+      ...(isUpdateMode ? {} : { whatsappConsent }),
     };
 
     try {
@@ -1262,6 +1275,11 @@ const KYC = () => {
                 .
               </span>
             </label>
+
+            {!isUpdateMode && <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-lg border border-[#78081c]/15 bg-[#78081c]/[0.03] p-4">
+              <input type="checkbox" checked={whatsappConsent} onChange={(e) => setWhatsappConsent(e.target.checked)} className="mt-1" />
+              <span className="text-sm leading-6">I agree to receive the one-time LJKA welcome message on my WhatsApp number after successful KYC. My consent time will be recorded with my KYC consent.</span>
+            </label>}
 
             {/* SUBMIT */}
             <div className="border-t border-gray-100 pt-7">

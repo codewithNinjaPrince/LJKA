@@ -5,6 +5,44 @@ import ReferralCode from "../models/referralCodeModel.js";
 import { getMembershipExpiryAt } from "../utils/membershipExpiry.js";
 import { ensureLegacyReferralCodes } from "../utils/legacyReferrals.js";
 import { getReferralBenefit } from "../utils/referralBenefits.js";
+import { sendWhatsAppTemplate } from "../config/whatsappService.js";
+
+const sendWelcomeMessageOnce = async (user) => {
+    // Claim the one permitted Meta send before calling the external API. This
+    // prevents duplicate welcome messages even if KYC is double-submitted.
+    const claimed = await User.findOneAndUpdate(
+        { _id: user._id, whatsappWelcomeMessageStatus: { $in: ["not_sent", null] } },
+        { $set: { whatsappWelcomeMessageStatus: "attempted", whatsappWelcomeMessageAttemptedAt: new Date() } },
+        { new: true }
+    );
+    if (!claimed) return;
+
+    try {
+        const result = await sendWhatsAppTemplate({
+            to: claimed.mobile,
+            templateName: "ljka_welcome",
+            languageCode: "hi",
+            namedBodyParameters: [{ name: "member_name", value: claimed.fullName }],
+        });
+        await User.updateOne(
+            { _id: claimed._id },
+            {
+                $set: {
+                    whatsappWelcomeMessageStatus: "accepted",
+                    whatsappWelcomeMessageSentAt: new Date(),
+                    whatsappWelcomeMessageId: result?.messages?.[0]?.id || "",
+                    whatsappWelcomeMessageError: "",
+                },
+            }
+        );
+    } catch (error) {
+        console.error("WHATSAPP WELCOME MESSAGE ERROR:", error.message);
+        await User.updateOne(
+            { _id: claimed._id },
+            { $set: { whatsappWelcomeMessageStatus: "failed", whatsappWelcomeMessageError: String(error.message || "Unable to send").slice(0, 500) } }
+        );
+    }
+};
 
 const submitKYC = async (req, res) => {
     try {
@@ -25,6 +63,7 @@ const submitKYC = async (req, res) => {
 
             nominee,
             kycConsent,
+            whatsappConsent,
         } = req.body;
 
         if (kycConsent !== true) {
@@ -32,6 +71,13 @@ const submitKYC = async (req, res) => {
                 success: false,
                 message:
                     "You must accept the Terms & Conditions and Privacy Policy before submitting KYC",
+            });
+        }
+
+        if (whatsappConsent !== true) {
+            return res.status(400).json({
+                success: false,
+                message: "Please consent to receive the LJKA WhatsApp welcome message",
             });
         }
 
@@ -451,6 +497,8 @@ const submitKYC = async (req, res) => {
         user.kycConsentAcceptedAt = new Date();
         user.kycConsentTermsVersion = "1.0";
         user.kycConsentPrivacyVersion = "1.0";
+        user.whatsappConsentAcceptedAt = new Date();
+        user.whatsappConsentVersion = "1.0";
 
         if (!user.memberId) {
             user.memberId = await generateMemberId({
@@ -460,6 +508,10 @@ const submitKYC = async (req, res) => {
         }
 
         await user.save();
+
+        // The notification does not affect KYC completion. It is attempted
+        // only once, after the completed member record is safely stored.
+        await sendWelcomeMessageOnce(user);
 
         return res.status(200).json({
             success: true,
