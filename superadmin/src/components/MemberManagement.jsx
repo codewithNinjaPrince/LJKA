@@ -105,6 +105,9 @@ export default function MemberManagement({ token, canCreate, canUpdate, canExpor
 
   const set = (key, value) => setForm((current) => {
     if (key === "dob" && value) {
+      // Browser date fields can emit a partially typed year. Keep it in the
+      // input until complete, then apply the age-range rule.
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return { ...current, [key]: value };
       const age = ageFromDob(value);
       const keepsGrandfatheredDob = Boolean(editingId && ageFromDob(originalDob) > 55 && value === originalDob);
       if (age === null || age < 18 || (age > 55 && !keepsGrandfatheredDob)) {

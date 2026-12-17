@@ -492,6 +492,13 @@ const KYC = () => {
       handleChange("dob", value);
       return;
     }
+    // Some mobile/desktop date inputs emit partial years while typing (for
+    // example, "2" on the way to "2003"). Do not validate until the date is
+    // complete; submit-time validation remains in place as a final safeguard.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      handleChange("dob", value);
+      return;
+    }
     const age = calculateAge(value);
     const keepsGrandfatheredDob = isUpdateMode
       && calculateAge(originalDob) > 55

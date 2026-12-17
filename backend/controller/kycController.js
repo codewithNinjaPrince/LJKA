@@ -5,45 +5,7 @@ import ReferralCode from "../models/referralCodeModel.js";
 import { getMembershipExpiryAt } from "../utils/membershipExpiry.js";
 import { ensureLegacyReferralCodes } from "../utils/legacyReferrals.js";
 import { getReferralBenefit } from "../utils/referralBenefits.js";
-import { sendWhatsAppTemplate } from "../config/whatsappService.js";
-
-const sendWelcomeMessageOnce = async (user) => {
-    // Claim the one permitted Meta send before calling the external API. This
-    // prevents duplicate welcome messages even if KYC is double-submitted.
-    const claimed = await User.findOneAndUpdate(
-        { _id: user._id, whatsappWelcomeMessageStatus: { $in: ["not_sent", null] } },
-        { $set: { whatsappWelcomeMessageStatus: "attempted", whatsappWelcomeMessageAttemptedAt: new Date() } },
-        { new: true }
-    );
-    if (!claimed) return;
-
-    try {
-        const result = await sendWhatsAppTemplate({
-            to: claimed.mobile,
-            templateName: "ljka_welcome",
-            languageCode: "hi",
-            namedBodyParameters: [{ name: "member_name", value: claimed.fullName }],
-        });
-        await User.updateOne(
-            { _id: claimed._id },
-            {
-                $set: {
-                    whatsappWelcomeMessageStatus: "accepted",
-                    whatsappWelcomeMessageSentAt: new Date(),
-                    whatsappWelcomeMessageId: result?.messages?.[0]?.id || "",
-                    whatsappWelcomeMessageError: "",
-                },
-            }
-        );
-    } catch (error) {
-        // Do not print member contact information or Meta response details.
-        console.error("WhatsApp welcome message request failed");
-        await User.updateOne(
-            { _id: claimed._id },
-            { $set: { whatsappWelcomeMessageStatus: "failed", whatsappWelcomeMessageError: String(error.message || "Unable to send").slice(0, 500) } }
-        );
-    }
-};
+import { sendWelcomeMessageOnce } from "../utils/whatsappWelcomeMessage.js";
 
 const submitKYC = async (req, res) => {
     try {
