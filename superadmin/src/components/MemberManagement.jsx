@@ -37,7 +37,7 @@ const dobBounds = () => {
   const asInput = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   return {
     min: asInput(new Date(today.getFullYear() - 56, today.getMonth(), today.getDate() + 1)),
-    max: asInput(new Date(today.getFullYear() - 18, today.getMonth(), today.getDate())),
+    max: asInput(new Date(today.getFullYear() - 21, today.getMonth(), today.getDate())),
   };
 };
 const ageFromDob = (value) => {
@@ -104,17 +104,6 @@ export default function MemberManagement({ token, canCreate, canUpdate, canExpor
   const [exportPassword, setExportPassword] = useState("");
 
   const set = (key, value) => setForm((current) => {
-    if (key === "dob" && value) {
-      // Browser date fields can emit a partially typed year. Keep it in the
-      // input until complete, then apply the age-range rule.
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return { ...current, [key]: value };
-      const age = ageFromDob(value);
-      const keepsGrandfatheredDob = Boolean(editingId && ageFromDob(originalDob) > 55 && value === originalDob);
-      if (age === null || age < 18 || (age > 55 && !keepsGrandfatheredDob)) {
-        toast.error("Please select a date of birth for an age between 18 and 55 years");
-        return current;
-      }
-    }
     if (key === "state") return { ...current, state: value, district: "", tehsil: "" };
     if (key === "district") return { ...current, district: value, tehsil: "" };
     return { ...current, [key]: value };
@@ -535,7 +524,7 @@ export default function MemberManagement({ token, canCreate, canUpdate, canExpor
             {!editingId && field("Temporary password", <input required minLength={6} type="password" value={form.password} onChange={(event) => set("password", event.target.value)} className="mt-1 w-full rounded-lg border p-3" />)}
             {field("Father / Husband name", <input required value={form.fatherHusbandName} onChange={(event) => set("fatherHusbandName", event.target.value.toUpperCase())} className="mt-1 w-full rounded-lg border p-3" />)}
             {field("Aadhaar", <input required={!editingId} inputMode="numeric" maxLength={12} value={form.aadhaar} onChange={(event) => set("aadhaar", event.target.value.replace(/\D/g, "").slice(0, 12))} className="mt-1 w-full rounded-lg border p-3" />)}
-            {field("Date of birth", <span><input required type="date" min={keepsGrandfatheredDob ? undefined : dobLimit.min} max={dobLimit.max} value={form.dob} onChange={(event) => set("dob", event.target.value)} className="mt-1 w-full rounded-lg border p-3" /><small className="mt-1 block text-slate-500">New or changed DOB must be for age 18–55.</small></span>)}
+            {field("Date of birth", <span><input required type="date" min={keepsGrandfatheredDob ? undefined : dobLimit.min} max={dobLimit.max} value={form.dob} onChange={(event) => set("dob", event.target.value)} className="mt-1 w-full rounded-lg border p-3" /><small className="mt-1 block text-slate-500">New or changed DOB must be for age 21–55.</small></span>)}
             {field("Gender", <select required value={form.gender} onChange={(event) => set("gender", event.target.value)} className="mt-1 w-full rounded-lg border p-3"><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>)}
             {field("State", <select required value={form.state} onChange={(event) => set("state", event.target.value)} className="mt-1 w-full rounded-lg border p-3"><option value="">Select state</option>{stateOptions.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select>)}
             {field("District", <select required disabled={!form.state} value={form.district} onChange={(event) => set("district", event.target.value)} className="mt-1 w-full rounded-lg border p-3"><option value="">Select district</option>{districtOptions.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select>)}

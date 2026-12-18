@@ -623,8 +623,8 @@ const updateUserProfile = async (req, res) => {
     const keepsGrandfatheredDob = currentDob
       && ageFromCalendarDate(currentDob) > 55
       && currentDob.getTime() === submittedDob?.getTime();
-    if (!submittedDob || submittedAge < 18 || (submittedAge > 55 && !keepsGrandfatheredDob)) {
-      return res.status(400).json({ success: false, message: "Member age must be between 18 and 55 years" });
+    if (!submittedDob || submittedAge < 21 || (submittedAge > 55 && !keepsGrandfatheredDob)) {
+      return res.status(400).json({ success: false, message: "Member age must be between 21 and 55 years" });
     }
 
     if (!address?.stateName?.trim() || !address?.districtName?.trim() || !address?.tehsilName?.trim() || !address?.townVillage?.trim() || !address?.address?.trim() || !/^\d{6}$/.test(address.pincode || "")) {

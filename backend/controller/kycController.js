@@ -106,17 +106,17 @@ const submitKYC = async (req, res) => {
             age--;
         }
 
-        if (age < 18) {
+        if (age < 21) {
             return res.status(400).json({
                 success: false,
-                message: "You must be at least 18 years old",
+                message: "You must be at least 21 years old",
             });
         }
 
         if (age > 55) {
             return res.status(400).json({
                 success: false,
-                message: "Member age must be between 18 and 55 years",
+                message: "Member age must be between 21 and 55 years",
             });
         }
 

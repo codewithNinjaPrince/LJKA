@@ -34,12 +34,12 @@ const pad = (n) => String(n).padStart(2, "0");
 const toDateInputValue = (d) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-// Calendar bounds for a new or changed DOB: the member must be 18–55.
+// Calendar bounds for a new or changed DOB: the member must be 21–55.
 const getDobBounds = () => {
   const today = new Date();
 
   const maxDate = new Date(
-    today.getFullYear() - 18,
+    today.getFullYear() - 21,
     today.getMonth(),
     today.getDate()
   ); // exactly 18 today
@@ -487,28 +487,9 @@ const KYC = () => {
     });
   };
 
-  const handleDobChange = (value) => {
-    if (!value) {
-      handleChange("dob", value);
-      return;
-    }
-    // Some mobile/desktop date inputs emit partial years while typing (for
-    // example, "2" on the way to "2003"). Do not validate until the date is
-    // complete; submit-time validation remains in place as a final safeguard.
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      handleChange("dob", value);
-      return;
-    }
-    const age = calculateAge(value);
-    const keepsGrandfatheredDob = isUpdateMode
-      && calculateAge(originalDob) > 55
-      && value === originalDob;
-    if (age === null || age < 18 || (age > 55 && !keepsGrandfatheredDob)) {
-      toastError("Please select a date of birth for an age between 18 and 55 years");
-      return;
-    }
-    handleChange("dob", value);
-  };
+  // Date inputs emit partial values while users type. Keep typing smooth;
+  // native min/max bounds and submit validation enforce the final 21–55 rule.
+  const handleDobChange = (value) => handleChange("dob", value);
 
   const handleDigitsOnly = (name, max) => (e) => {
     const value = e.target.value.replace(/\D/g, "").slice(0, max);
@@ -564,13 +545,13 @@ const KYC = () => {
       && calculateAge(originalDob) > 55
       && formData.dob === originalDob;
 
-    if (age < 18) {
-      toastError("You must be at least 18 years old to continue");
+    if (age < 21) {
+      toastError("You must be at least 21 years old to continue");
       return;
     }
 
     if (age > 55 && !keepsGrandfatheredDob) {
-      toastError("Member age must be between 18 and 55 years");
+      toastError("Member age must be between 21 and 55 years");
       return;
     }
 
@@ -958,7 +939,7 @@ const KYC = () => {
                   />
 
                   <p className="mt-1.5 px-1 text-xs text-[var(--ljka-muted)]">
-                    Age must be between 18 and 55 years.
+                    Age must be between 21 and 55 years.
                   </p>
                 </div>
               </div>

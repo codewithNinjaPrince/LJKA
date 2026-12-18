@@ -47,12 +47,12 @@ export const validateMemberDetails = async (body, { requirePassword = false, req
   if (!dob) return { error: "A valid date of birth is required" };
 
   const age = ageFromCalendarDate(dob);
-  if (age < 18) return { error: "Member must be at least 18 years old" };
+  if (age < 21) return { error: "Member must be at least 21 years old" };
   const savedDob = parseCalendarDate(existingDob);
   const keepsGrandfatheredDob = savedDob
     && ageFromCalendarDate(savedDob) > 55
     && savedDob.getTime() === dob.getTime();
-  if (age > 55 && !keepsGrandfatheredDob) return { error: "Member age must be between 18 and 55 years" };
+  if (age > 55 && !keepsGrandfatheredDob) return { error: "Member age must be between 21 and 55 years" };
   if (!GENDERS.includes(gender)) return { error: "Gender is required" };
 
   if (!Number.isInteger(address.stateCode) || !address.stateName) return { error: "State is required" };
