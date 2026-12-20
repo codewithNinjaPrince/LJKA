@@ -459,9 +459,9 @@ const Navbar = ({ memberPortal = false, kycLocked = false }) => {
                 onClick={() => setMenuOpen(true)}
                 aria-label={content.actions.openMenu}
                 aria-expanded={menuOpen}
-                className="flex h-8 w-11 min-h-8 min-w-11 shrink-0 grow-0 basis-11 items-center justify-center overflow-visible rounded-lg border border-white/25 bg-white/5 text-[var(--ljka-gold)] transition hover:border-[var(--ljka-gold)] hover:bg-white/10"
+                className="flex h-11 w-11 min-h-11 min-w-11 shrink-0 grow-0 basis-11 items-center justify-center overflow-visible rounded-lg border border-white/25 bg-white/5 text-[var(--ljka-gold)] transition hover:border-[var(--ljka-gold)] hover:bg-white/10"
               >
-                <span className="flex h-4 w-5 shrink-0 flex-col items-center justify-center gap-[3px]">
+                <span className="flex h-5 w-5 shrink-0 flex-col items-center justify-center gap-[4px]">
                   <span className="block h-[2px] w-5 shrink-0 rounded-full bg-[var(--ljka-gold)]" />
                   <span className="block h-[2px] w-5 shrink-0 rounded-full bg-[var(--ljka-gold)]" />
                   <span className="block h-[2px] w-5 shrink-0 rounded-full bg-[var(--ljka-gold)]" />
