@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React from "react";
+import { useLanguage } from "../context/LanguageContext";
 
 const rules = [
   {
@@ -704,18 +705,98 @@ const hindiRules = [
   ["नियमों में संशोधन", "संस्था आवश्यकता, अनुभव, प्रशासनिक व्यवस्था, तकनीकी परिवर्तन, सदस्य हित और लागू कानूनों के अनुसार नियमावली में संशोधन, परिवर्तन अथवा स्पष्टीकरण कर सकती है।", "संशोधित नियम आधिकारिक माध्यम से प्रकाशित किए जा सकते हैं।"],
 ].map(([title, ...content], index) => ({ number: index + 1, title, content }));
 
+// ======================================================
+// PAGE LANGUAGE CONTENT
+// ======================================================
+
+const pageContent = {
+  en: {
+    officialDocument: "Official Document",
+
+    title: "Rules & Regulations",
+
+    subtitle: "LJKA Membership Rules",
+
+    description:
+      "Lakhdatar Jeevan Kalyan Association — Official Rules and Regulations governing membership, mutual support, contributions, claims, verification, and related organizational matters.",
+
+    contents: "Contents",
+
+    disclaimer: "Important Disclaimer",
+
+    mutualSupportTitle: "Mutual Support Only:",
+
+    mutualSupportText:
+      "The death assistance mechanism of Lakhdatar Jeevan Kalyan Association is based purely on mutual voluntary community support. It is not an insurance policy, investment scheme, or guaranteed death-benefit plan.",
+
+    noPayoutTitle: "No Fixed Payouts:",
+
+    noPayoutText:
+      "Registration or payment of the applicable annual fee does not entitle anyone to a guaranteed sum.",
+
+    eligibilityTitle: "Conditional Processing:",
+
+    eligibilityText:
+      "Every claim relies on active membership status, completion of the 180-day waiting period, minimum 70% donation attendance, proper verification, document validity, and actual member contributions received.",
+  },
+
+  hi: {
+    officialDocument: "आधिकारिक दस्तावेज",
+
+    title: "नियमावली",
+
+    subtitle: "LJKA सदस्यता के नियम एवं विनियम",
+
+    description:
+      "लखदातार जीवन कल्याण एसोसिएशन की सदस्यता, पारस्परिक सहयोग, योगदान, दावा प्रक्रिया, सत्यापन एवं अन्य संगठनात्मक विषयों से संबंधित आधिकारिक नियमावली।",
+
+    contents: "विषय सूची",
+
+    disclaimer: "महत्वपूर्ण सूचना",
+
+    mutualSupportTitle: "पारस्परिक सहयोग:",
+
+    mutualSupportText:
+      "संस्था की मृत्यु-सहायता व्यवस्था स्वैच्छिक सामुदायिक सहयोग पर आधारित है। यह बीमा, निवेश अथवा निश्चित आर्थिक लाभ की योजना नहीं है।",
+
+    noPayoutTitle: "निश्चित सहायता नहीं:",
+
+    noPayoutText:
+      "सदस्यता अथवा वार्षिक शुल्क जमा करने से किसी निश्चित सहायता राशि की गारंटी नहीं मिलती।",
+
+    eligibilityTitle: "सहायता की पात्रता:",
+
+    eligibilityText:
+      "प्रत्येक दावे में सक्रिय सदस्यता, 180 दिन की प्रतीक्षा अवधि, न्यूनतम 70% सहयोग उपस्थिति, दस्तावेजों की वैधता, सत्यापन और सदस्यों से प्राप्त वास्तविक सहयोग राशि को ध्यान में रखा जाएगा।",
+  },
+};
+
+// ======================================================
+// NIYAMAWALI PAGE
+// ======================================================
+
 const Niyamawali = () => {
-  const [language, setLanguage] = useState("hindi");
-  const activeRules = language === "hindi" ? hindiRules : rules;
+  const { language } = useLanguage();
+
+  const isHindi = language === "hi";
+
+  const t = pageContent[language] || pageContent.hi;
+
+  const activeRules = isHindi ? hindiRules : rules;
 
   return (
     <main className="min-h-screen bg-[var(--ljka-bg)] text-[var(--ljka-text)]">
+
       {/* HERO */}
       <section className="relative overflow-hidden border-b border-[var(--ljka-border-light)] bg-white">
+
         <div className="absolute inset-x-0 top-0 h-1 bg-[var(--ljka-gold)]" />
 
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+
           <div className="mx-auto max-w-3xl text-center">
+
+            {/* LOGO */}
             <div className="mb-5 flex justify-center">
               <img
                 src="/img/Lakhdatar_Logo.png"
@@ -724,60 +805,50 @@ const Niyamawali = () => {
               />
             </div>
 
+            {/* OFFICIAL DOCUMENT */}
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--ljka-gold)]">
-              Official Document
+              {t.officialDocument}
             </p>
 
+            {/* TITLE */}
             <h1 className="mt-2 text-3xl font-extrabold text-[var(--ljka-primary)] sm:text-4xl lg:text-5xl">
-              नियमावली
+              {t.title}
             </h1>
 
+            {/* SUBTITLE */}
             <p className="mt-2 text-lg font-semibold text-[var(--ljka-primary)]">
-              Rules & Regulations
+              {t.subtitle}
             </p>
 
             <div className="mx-auto mt-5 h-1 w-20 rounded-full bg-[var(--ljka-gold)]" />
 
+            {/* DESCRIPTION */}
             <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-[var(--ljka-muted)] sm:text-base">
-              Lakhdatar Jeevan Kalyan Association — Official Rules and
-              Regulations governing membership, mutual support, contributions,
-              claims, verification, and related organizational matters.
+              {t.description}
             </p>
 
-            <div className="mt-7 inline-flex rounded-xl border border-[var(--ljka-border-light)] bg-[var(--ljka-offwhite)] p-1">
-              <button
-                type="button"
-                onClick={() => setLanguage("hindi")}
-                className={`rounded-lg px-5 py-2 text-sm font-bold transition ${language === "hindi" ? "bg-[var(--ljka-primary)] text-white shadow-sm" : "text-[var(--ljka-primary)]"}`}
-                aria-pressed={language === "hindi"}
-              >
-                हिंदी
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage("english")}
-                className={`rounded-lg px-5 py-2 text-sm font-bold transition ${language === "english" ? "bg-[var(--ljka-primary)] text-white shadow-sm" : "text-[var(--ljka-primary)]"}`}
-                aria-pressed={language === "english"}
-              >
-                English
-              </button>
-            </div>
           </div>
+
         </div>
+
       </section>
 
       {/* CONTENT */}
       <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+
         <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
 
           {/* DESKTOP CONTENT NAV */}
           <aside className="hidden lg:block">
+
             <div className="sticky top-32 rounded-2xl border border-[var(--ljka-border-light)] bg-white p-4 shadow-sm">
+
               <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-[var(--ljka-primary)]">
-                Contents
+                {t.contents}
               </p>
 
               <nav className="max-h-[65vh] space-y-1 overflow-y-auto">
+
                 {activeRules.map((rule) => (
                   <a
                     key={rule.number}
@@ -787,23 +858,33 @@ const Niyamawali = () => {
                     {rule.number}. {rule.title}
                   </a>
                 ))}
+
               </nav>
+
             </div>
+
           </aside>
 
           {/* RULES */}
           <div className="space-y-4 sm:space-y-5">
+
             {activeRules.map((rule) => (
+
               <article
                 key={rule.number}
                 id={`rule-${rule.number}`}
                 className="scroll-mt-28 overflow-hidden rounded-2xl border border-[var(--ljka-border-light)] bg-white shadow-sm transition-shadow hover:shadow-md"
               >
+
                 <div className="flex">
+
                   <div className="w-1 shrink-0 bg-[var(--ljka-primary)]" />
 
                   <div className="flex-1 p-5 sm:p-6 lg:p-7">
+
+                    {/* RULE HEADING */}
                     <div className="flex items-start gap-4">
+
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--ljka-primary)] text-sm font-extrabold text-white">
                         {rule.number}
                       </div>
@@ -811,70 +892,85 @@ const Niyamawali = () => {
                       <h2 className="pt-1 text-lg font-extrabold leading-tight text-[var(--ljka-primary)] sm:text-xl">
                         {rule.title}
                       </h2>
+
                     </div>
 
+                    {/* RULE CONTENT */}
                     <div className="mt-5 space-y-3 pl-0 text-sm leading-7 text-[var(--ljka-muted)] sm:text-[15px]">
-                      {Array.isArray(rule.content) ? rule.content.map((paragraph) => <p key={paragraph}>{paragraph}</p>) : rule.content}
+
+                      {Array.isArray(rule.content)
+                        ? rule.content.map((paragraph, index) => (
+                            <p key={index}>
+                              {paragraph}
+                            </p>
+                          ))
+                        : rule.content}
+
                     </div>
+
                   </div>
+
                 </div>
+
               </article>
+
             ))}
 
             {/* DISCLAIMER */}
             <section className="overflow-hidden rounded-2xl border-2 border-[var(--ljka-gold)] bg-[#fffaf0] p-5 sm:p-7">
+
               <div className="flex items-center gap-3">
+
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--ljka-primary)] text-white">
                   !
                 </div>
 
                 <h2 className="text-xl font-extrabold text-[var(--ljka-primary)]">
-                  {language === "hindi" ? "महत्वपूर्ण सूचना" : "Important Disclaimer"}
+                  {t.disclaimer}
                 </h2>
+
               </div>
 
               <div className="mt-5 space-y-4 text-sm leading-7 text-[var(--ljka-muted)] sm:text-[15px]">
-                {language === "hindi" ? <>
-                  <p><strong className="text-[var(--ljka-primary)]">पारस्परिक सहयोग:</strong> संस्था की मृत्यु-सहायता व्यवस्था स्वैच्छिक सामुदायिक सहयोग पर आधारित है; यह बीमा, निवेश या निश्चित लाभ की योजना नहीं है।</p>
-                  <p><strong className="text-[var(--ljka-primary)]">निश्चित सहायता नहीं:</strong> सदस्यता अथवा वार्षिक शुल्क जमा करने से किसी निश्चित सहायता राशि की गारंटी नहीं मिलती।</p>
-                  <p><strong className="text-[var(--ljka-primary)]">पात्रता:</strong> प्रत्येक मामले में सक्रिय सदस्यता, 180 दिन की प्रतीक्षा अवधि, न्यूनतम 70% सहयोग उपस्थिति, दस्तावेज और सत्यापन देखा जाएगा।</p>
-                </> : <>
+
                 <p>
                   <strong className="text-[var(--ljka-primary)]">
-                    Mutual Support Only:
+                    {t.mutualSupportTitle}
                   </strong>{" "}
-                  The death assistance mechanism of Lakhdatar Jeevan Kalyan
-                  Association is based purely on mutual voluntary community
-                  support. It is not an insurance policy, investment scheme, or
-                  guaranteed death-benefit plan.
+                  {t.mutualSupportText}
                 </p>
 
                 <p>
                   <strong className="text-[var(--ljka-primary)]">
-                    No Fixed Payouts:
+                    {t.noPayoutTitle}
                   </strong>{" "}
-                  Registration or payment of the applicable annual fee does not
-                  entitle anyone to a guaranteed sum.
+                  {t.noPayoutText}
                 </p>
+
                 <p>
                   <strong className="text-[var(--ljka-primary)]">
-                    Conditional Processing:
+                    {t.eligibilityTitle}
                   </strong>{" "}
-                  Every claim relies on active membership status, completion of
-                  the 180-day waiting period, minimum 70% donation attendance,
-                  proper verification, document validity, and actual member
-                  contributions received.
+                  {t.eligibilityText}
                 </p>
-                </>}
+
               </div>
+
             </section>
 
+            {/* ORGANIZATION NAME */}
             <div className="pt-4 text-center text-xs text-[var(--ljka-muted)]">
-              Lakhdatar Jeevan Kalyan Association
+              {isHindi
+                ? "लखदातार जीवन कल्याण एसोसिएशन"
+                : "Lakhdatar Jeevan Kalyan Association"}
             </div>
+
           </div>
+
         </div>
+
       </section>
+
     </main>
   );
 };

@@ -1,7 +1,8 @@
 import { toast } from "react-toastify";
 
-// Centralized toast styling so every page (Login, Register, etc.)
-// shows errors/success/info in the exact same voice & format.
+// ======================================================
+// CENTRALIZED TOAST STYLING
+// ======================================================
 
 const baseOptions = {
   position: "bottom-center",
@@ -15,20 +16,60 @@ const baseOptions = {
   draggableDirection: "x",
 };
 
-export const toastError = (message) =>
-  toast.error(message || "Something went wrong. Please try again.", {
+// ======================================================
+// BILINGUAL TOAST CONTENT
+// ======================================================
+
+const toastContent = {
+  en: {
+    error: "Something went wrong. Please try again.",
+    success: "Operation completed successfully.",
+    info: "Please check the information.",
+  },
+
+  hi: {
+    error: "कुछ गलत हो गया। कृपया पुनः प्रयास करें।",
+    success: "कार्य सफलतापूर्वक पूरा हुआ।",
+    info: "कृपया जानकारी की जाँच करें।",
+  },
+};
+
+// ======================================================
+// GET TRANSLATED MESSAGE
+// ======================================================
+
+const getToastMessage = (message, type, language = "hi") => {
+  const t = toastContent[language] || toastContent.hi;
+
+  return message || t[type];
+};
+
+// ======================================================
+// ERROR TOAST
+// ======================================================
+
+export const toastError = (message, language = "hi") =>
+  toast.error(getToastMessage(message, "error", language), {
     ...baseOptions,
     icon: "⚠️",
   });
 
-export const toastSuccess = (message) =>
-  toast.success(message, {
+// ======================================================
+// SUCCESS TOAST
+// ======================================================
+
+export const toastSuccess = (message, language = "hi") =>
+  toast.success(getToastMessage(message, "success", language), {
     ...baseOptions,
     icon: "✅",
   });
 
-export const toastInfo = (message) =>
-  toast.info(message, {
+// ======================================================
+// INFO TOAST
+// ======================================================
+
+export const toastInfo = (message, language = "hi") =>
+  toast.info(getToastMessage(message, "info", language), {
     ...baseOptions,
     icon: "ℹ️",
   });
