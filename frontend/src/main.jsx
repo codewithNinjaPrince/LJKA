@@ -21,7 +21,7 @@ createRoot(document.getElementById("root")).render(
           pauseOnFocusLoss
           draggable="touch"
           draggableDirection="x"
-          limit={3}
+          limit={1}
           newestOnTop
         />
         <App />

@@ -1729,16 +1729,17 @@ export const deleteContact = async (req, res) => {
 const alertPayload = (body, { partial = false } = {}) => {
     const changes = {};
 
-    if (!partial || body.title !== undefined) {
-        const title = String(body.title || "").trim();
-        if (!title) return { error: "Alert title is required" };
-        changes.title = title;
-    }
-
-    if (!partial || body.message !== undefined) {
-        const message = String(body.message || "").trim();
-        if (!message) return { error: "Alert message is required" };
-        changes.message = message;
+    for (const [field, label] of [
+        ["title", "English alert title"],
+        ["titleHi", "Hindi alert title"],
+        ["message", "English alert message"],
+        ["messageHi", "Hindi alert message"],
+    ]) {
+        if (!partial || body[field] !== undefined) {
+            const value = String(body[field] || "").trim();
+            if (!value) return { error: `${label} is required` };
+            changes[field] = value;
+        }
     }
 
     if (typeof body.isActive === "boolean") changes.isActive = body.isActive;

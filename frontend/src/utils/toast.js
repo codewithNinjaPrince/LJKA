@@ -44,32 +44,43 @@ const getToastMessage = (message, type, language = "hi") => {
   return message || t[type];
 };
 
+const replaceCurrentToast = () => {
+  toast.dismiss();
+  toast.clearWaitingQueue();
+};
+
 // ======================================================
 // ERROR TOAST
 // ======================================================
 
-export const toastError = (message, language = "hi") =>
-  toast.error(getToastMessage(message, "error", language), {
+export const toastError = (message, language = "hi") => {
+  replaceCurrentToast();
+  return toast.error(getToastMessage(message, "error", language), {
     ...baseOptions,
     icon: "⚠️",
   });
+};
 
 // ======================================================
 // SUCCESS TOAST
 // ======================================================
 
-export const toastSuccess = (message, language = "hi") =>
-  toast.success(getToastMessage(message, "success", language), {
+export const toastSuccess = (message, language = "hi") => {
+  replaceCurrentToast();
+  return toast.success(getToastMessage(message, "success", language), {
     ...baseOptions,
     icon: "✅",
   });
+};
 
 // ======================================================
 // INFO TOAST
 // ======================================================
 
-export const toastInfo = (message, language = "hi") =>
-  toast.info(getToastMessage(message, "info", language), {
+export const toastInfo = (message, language = "hi") => {
+  replaceCurrentToast();
+  return toast.info(getToastMessage(message, "info", language), {
     ...baseOptions,
     icon: "ℹ️",
   });
+};

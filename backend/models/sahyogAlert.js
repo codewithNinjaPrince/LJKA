@@ -8,7 +8,19 @@ const sahyogAlertSchema = new mongoose.Schema(
       trim: true,
     },
 
+    titleHi: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
     message: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    messageHi: {
       type: String,
       required: true,
       trim: true,
