@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FaSearch } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { adminApi } from "../../services/adminApi.js";
+import { useAdminPortalRefresh } from "../../utils/useAdminPortalRefresh.js";
 import { LoadingButton, StatusBadge } from "../sahyog/SahyogUi.jsx";
 
 const labels = {
@@ -146,6 +147,7 @@ export default function MemberUpdateRequests({
   useEffect(() => {
     load();
   }, [load]);
+  useAdminPortalRefresh(load);
 
   // ---------------------------------------
   // Search

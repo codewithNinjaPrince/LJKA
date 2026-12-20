@@ -3,6 +3,7 @@ import { toast } from "react-toastify";
 
 import { adminApi } from "../services/adminApi.js";
 import { LoadingButton, StatusBadge } from "./sahyog/SahyogUi.jsx";
+import { useAdminPortalRefresh } from "../utils/useAdminPortalRefresh.js";
 
 const money = (amount) => `₹${Number(amount || 0).toLocaleString("en-IN")}`;
 
@@ -27,6 +28,7 @@ export default function VyawasthaPayments({ token, canApprove, canReject }) {
   }, [token]);
 
   useEffect(() => { load(); }, [load]);
+  useAdminPortalRefresh(load);
 
   const visiblePayments = useMemo(() => {
     const query = search.trim().toLowerCase();

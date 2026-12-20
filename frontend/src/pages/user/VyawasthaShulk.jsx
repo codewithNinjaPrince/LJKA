@@ -469,6 +469,7 @@ const VyawasthaShulk = () => {
         backendUrl,
         token,
         user,
+        profileRevision,
     } = useContext(LJKAContext);
 
     const { language } = useLanguage();
@@ -553,9 +554,9 @@ const VyawasthaShulk = () => {
     // LOAD PAYMENT INFORMATION
     // ======================================================
 
-    const loadPaymentInfo = async () => {
+    const loadPaymentInfo = async ({ silent = false } = {}) => {
         try {
-            setLoading(true);
+            if (!silent) setLoading(true);
 
             const response = await fetch(
                 `${backendUrl}/api/user/vyawastha/payment`,
@@ -585,6 +586,15 @@ const VyawasthaShulk = () => {
             loadPaymentInfo();
         }
     }, [backendUrl, token]);
+
+    // A background profile refresh can reflect an administrator's approval.
+    // Refresh payment data quietly so this screen changes immediately without
+    // replacing the user's current form with a full-page loader.
+    useEffect(() => {
+        if (token && profileRevision > 0) {
+            loadPaymentInfo({ silent: true });
+        }
+    }, [profileRevision]);
 
     // ======================================================
     // DATE AND MEMBER HELPERS

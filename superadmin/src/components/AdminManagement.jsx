@@ -7,6 +7,7 @@ import AdminCreateModal from "./admin-management/AdminCreateModal.jsx";
 import AdminTable from "./admin-management/AdminTable.jsx";
 import RightsEditor from "./admin-management/RightsEditor.jsx";
 import { PageTitle } from "./admin-management/ui.jsx";
+import { useAdminPortalRefresh } from "../utils/useAdminPortalRefresh.js";
 
 const initialForm = { fullName: "", email: "", mobile: "", username: "", password: "" };
 
@@ -33,6 +34,7 @@ function AdminManagement({ token }) {
   }, [token]);
 
   useEffect(() => { loadAdmins(); }, [loadAdmins]);
+  useAdminPortalRefresh(loadAdmins);
 
   const createAdmin = async () => {
     setIsCreating(true);

@@ -18,6 +18,10 @@ router.get("/auth/me", admin.getAdminMe);
 router.get("/dashboard", admin.dashboard);
 
 router.get("/activity", requireRole("superadmin"), admin.listActivity);
+router.get("/whatsapp-message-logs", requirePermission("whatsapp-logs", "view"), admin.listWhatsAppMessageLogs);
+router.patch("/whatsapp-message-logs/:id/retry", requirePermission("whatsapp-logs", "view"), admin.retryWhatsAppLog);
+router.patch("/whatsapp-message-logs/:id/reject", requirePermission("whatsapp-logs", "view"), admin.rejectWhatsAppMessageLog);
+router.post("/whatsapp-message-logs/retry-failed", requirePermission("whatsapp-logs", "view"), admin.retryAllFailedWhatsAppLogs);
 
 router.get("/admins", requireRole("superadmin"), admin.listAdmins);
 router.post("/admins", requireRole("superadmin"), admin.createAdmin);

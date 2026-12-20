@@ -30,6 +30,10 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "react-toastify";
+import {
+  ADMIN_PORTAL_REFRESH_EVENT,
+  useAdminPortalRefresh,
+} from "../utils/useAdminPortalRefresh.js";
 import AdminManagement, { Rights } from "../components/AdminManagement.jsx";
 import MemberManagement from "../components/MemberManagement.jsx";
 import MemberUpdateRequests from "../components/member-update-requests/MemberUpdateRequests.jsx";
@@ -39,6 +43,7 @@ import ContactMessages from "../components/ContactMessages.jsx";
 import SahyogAlerts from "../components/SahyogAlerts.jsx";
 import SahyogCrudPortal from "./SahyogCrudPortal.jsx";
 import VyawasthaPayments from "../components/VyawasthaPayments.jsx";
+import WhatsAppMessageLogs from "../components/WhatsAppMessageLogs.jsx";
 
 const apiUrl = import.meta.env.VITE_BACKEND_URL;
 
@@ -57,6 +62,7 @@ const moduleIcons = {
   sahyog: HandHeart,
   "sahyog-donations": HandHeart,
   "vyawastha-payments": Landmark,
+  "whatsapp-logs": Activity,
   "sahyog-alerts": Activity,
   contacts: Activity,
   claims: FileText,
@@ -120,6 +126,27 @@ function AdminShell() {
 
   useEffect(() => {
     refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    const refreshVisiblePortal = () => {
+      if (document.visibilityState !== "visible") return;
+      window.dispatchEvent(new Event(ADMIN_PORTAL_REFRESH_EVENT));
+      refresh();
+    };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        window.dispatchEvent(new Event(ADMIN_PORTAL_REFRESH_EVENT));
+      }
+    }, 30_000);
+
+    window.addEventListener("focus", refreshVisiblePortal);
+    document.addEventListener("visibilitychange", refreshVisiblePortal);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshVisiblePortal);
+      document.removeEventListener("visibilitychange", refreshVisiblePortal);
+    };
   }, [refresh]);
 
   if (!token) {
@@ -196,7 +223,7 @@ function AdminShell() {
       .filter(
         (m) =>
           allowed(m.key) &&
-          ["members", "member-update-requests", "sahyog-alerts", "contacts", "sahyog", "vyawastha-payments"].includes(m.key)
+          ["members", "member-update-requests", "sahyog-alerts", "contacts", "sahyog", "vyawastha-payments", "whatsapp-logs"].includes(m.key)
       )
       .map((m) => ({
         to: `${root}/${m.key}`,
@@ -396,11 +423,14 @@ function AdminShell() {
               }
             />
 
+            <Route path="whatsapp-logs" element={allowed("whatsapp-logs") ? <WhatsAppMessageLogs token={token} /> : <Navigate to={`${root}/dashboard`} replace />} />
+            <Route path="whatsapp-message-logs" element={<Navigate to="../whatsapp-logs" replace />} />
+
             <Route
               path="*"
               element={
                 <Navigate
-                  to="dashboard"
+                  to={`${root}/dashboard`}
                   replace
                 />
               }
@@ -437,14 +467,17 @@ const PageTitle = ({
 function Dashboard({ token, isSuper }) {
   const [data, setData] = useState(null);
 
-  useEffect(() => {
-    api(token)
-      .get("/dashboard")
-      .then((r) => setData(r.data))
-      .catch(() =>
-        toast.error("Could not load dashboard")
-      );
+  const load = useCallback(async () => {
+    try {
+      const response = await api(token).get("/dashboard");
+      setData(response.data);
+    } catch {
+      toast.error("Could not load dashboard");
+    }
   }, [token]);
+
+  useEffect(() => { load(); }, [load]);
+  useAdminPortalRefresh(load);
 
   if (!data) {
     return <div>Loading dashboard…</div>;
@@ -1173,11 +1206,17 @@ function Donations({
 function ActivityLog({ token }) {
   const [logs, setLogs] = useState([]);
 
-  useEffect(() => {
-    api(token)
-      .get("/activity")
-      .then((r) => setLogs(r.data.logs));
+  const load = useCallback(async () => {
+    try {
+      const response = await api(token).get("/activity");
+      setLogs(response.data.logs);
+    } catch {
+      toast.error("Could not load activity logs");
+    }
   }, [token]);
+
+  useEffect(() => { load(); }, [load]);
+  useAdminPortalRefresh(load);
 
   return (
     <>

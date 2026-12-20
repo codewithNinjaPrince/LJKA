@@ -2,7 +2,6 @@ import userModel from "../models/userModel.js";
 import Donation from "../models/donationModel.js";
 import Sahyog from "../models/sahyogModel.js";
 import brevo from "../config/brevo.js";
-import { sendWelcomeMessageOnce } from "../utils/whatsappWelcomeMessage.js";
 
 const MEMBERSHIP_DAYS = 365;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -36,10 +35,6 @@ const getUserProfile = async (req, res) => {
         message: "User account not found",
       });
     }
-
-    // Recovery for a KYC completed during an older deployment or a stale
-    // browser tab. The utility only sends where no welcome attempt exists.
-    await sendWelcomeMessageOnce(user);
 
     const membershipPaid = user.membershipPaymentStatus === "paid";
 

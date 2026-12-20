@@ -23,13 +23,14 @@ export const receiveWhatsAppWebhook = (req, res) => {
 // This is intentionally available only to a locally running backend. It uses
 // the server's environment variables, so Meta credentials are never accepted
 // from or returned to the browser/terminal request.
-export const sendLocalWelcomeTemplateTest = async (req, res) => {
+export const sendLocalPaymentPendingTemplateTest = async (req, res) => {
   if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
     return res.sendStatus(404);
   }
 
   const to = String(req.body?.to || "").trim();
   const memberName = String(req.body?.memberName || "LJKA Member").trim() || "LJKA Member";
+  const amount = String(req.body?.amount || process.env.VYAWASTHA_ANNUAL_AMOUNT || "251").trim();
   if (!to) {
     return res.status(400).json({ success: false, message: "WhatsApp number is required" });
   }
@@ -37,11 +38,11 @@ export const sendLocalWelcomeTemplateTest = async (req, res) => {
   try {
     await sendWhatsAppTemplate({
       to,
-      templateName: "ljka_welcome",
+      templateName: "ljka_kyc_completion_payment_pending",
       languageCode: "hi",
-      namedBodyParameters: [{ name: "member_name", value: memberName }],
+      bodyParameters: [memberName, amount],
     });
-    return res.json({ success: true, message: "Meta accepted the local welcome-template test" });
+    return res.json({ success: true, message: "Meta accepted the local KYC payment-template test" });
   } catch (error) {
     return res.status(error.status || 500).json({
       success: false,

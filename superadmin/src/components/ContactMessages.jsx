@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
 import { adminApi } from "../services/adminApi.js";
+import { useAdminPortalRefresh } from "../utils/useAdminPortalRefresh.js";
 
 const statusOptions = ["new", "read", "in_progress", "resolved"];
 
@@ -24,6 +25,7 @@ export default function ContactMessages({ token, isSuperadmin, canUpdate }) {
     const timer = setTimeout(load, 250);
     return () => clearTimeout(timer);
   }, [load]);
+  useAdminPortalRefresh(load);
 
   useEffect(() => {
     if (!isSuperadmin) return;

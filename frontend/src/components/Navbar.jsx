@@ -9,6 +9,7 @@ import {
 
 import { LJKAContext } from "../context/LJKAContext";
 import { useLanguage } from "../context/LanguageContext";
+import LanguageSelector from "./LanguageSelector";
 
 // =========================================================
 // NAVBAR CONTENT - ENGLISH & HINDI
@@ -50,6 +51,9 @@ const NAVBAR_CONTENT = {
       logout: "Logout",
       openMenu: "Open menu",
       closeMenu: "Close menu",
+      language: "Language",
+      hindi: "हिंदी",
+      english: "English",
     },
 
     drawer: {
@@ -107,6 +111,9 @@ const NAVBAR_CONTENT = {
       logout: "लॉग आउट",
       openMenu: "मेन्यू खोलें",
       closeMenu: "मेन्यू बंद करें",
+      language: "भाषा",
+      hindi: "हिंदी",
+      english: "English",
     },
 
     drawer: {
@@ -176,7 +183,7 @@ const Navbar = ({ memberPortal = false, kycLocked = false }) => {
 
   const { token, user, logout } = useContext(LJKAContext);
 
-  const { language } = useLanguage();
+  const { language, setLanguage } = useLanguage();
 
   // =======================================================
   // ACTIVE LANGUAGE CONTENT
@@ -372,6 +379,14 @@ const Navbar = ({ memberPortal = false, kycLocked = false }) => {
 
             <div className="hidden shrink-0 items-center gap-2 lg:flex">
 
+              {isAuthenticated && (
+                <LanguageSelector
+                  language={language}
+                  setLanguage={setLanguage}
+                  label={content.actions.language}
+                />
+              )}
+
               {showLogout ? (
                 <button
                   type="button"
@@ -438,23 +453,21 @@ const Navbar = ({ memberPortal = false, kycLocked = false }) => {
 
             {/* MOBILE / TABLET MENU BUTTON */}
 
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              aria-label={content.actions.openMenu}
-              aria-expanded={menuOpen}
-              className="ml-auto flex h-11 w-11 min-h-11 min-w-11 shrink-0 grow-0 basis-11 items-center justify-center overflow-visible rounded-lg border border-white/25 bg-white/5 text-[var(--ljka-gold)] transition hover:border-[var(--ljka-gold)] hover:bg-white/10 lg:hidden"
-            >
-              <span className="flex h-5 w-5 shrink-0 flex-col items-center justify-center gap-[4px]">
-
-                <span className="block h-[2px] w-5 shrink-0 rounded-full bg-[var(--ljka-gold)]" />
-
-                <span className="block h-[2px] w-5 shrink-0 rounded-full bg-[var(--ljka-gold)]" />
-
-                <span className="block h-[2px] w-5 shrink-0 rounded-full bg-[var(--ljka-gold)]" />
-
-              </span>
-            </button>
+            <div className="ml-auto flex shrink-0 items-center lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMenuOpen(true)}
+                aria-label={content.actions.openMenu}
+                aria-expanded={menuOpen}
+                className="flex h-8 w-11 min-h-8 min-w-11 shrink-0 grow-0 basis-11 items-center justify-center overflow-visible rounded-lg border border-white/25 bg-white/5 text-[var(--ljka-gold)] transition hover:border-[var(--ljka-gold)] hover:bg-white/10"
+              >
+                <span className="flex h-4 w-5 shrink-0 flex-col items-center justify-center gap-[3px]">
+                  <span className="block h-[2px] w-5 shrink-0 rounded-full bg-[var(--ljka-gold)]" />
+                  <span className="block h-[2px] w-5 shrink-0 rounded-full bg-[var(--ljka-gold)]" />
+                  <span className="block h-[2px] w-5 shrink-0 rounded-full bg-[var(--ljka-gold)]" />
+                </span>
+              </button>
+            </div>
 
           </div>
         </div>
@@ -526,6 +539,17 @@ const Navbar = ({ memberPortal = false, kycLocked = false }) => {
               <FaTimes />
             </button>
 
+          </div>
+
+          {/* MOBILE / TABLET LANGUAGE SELECTOR */}
+
+          <div className="mx-4 mt-4 flex justify-end">
+            <LanguageSelector
+              language={language}
+              setLanguage={setLanguage}
+              label={content.actions.language}
+              light
+            />
           </div>
 
           {/* MEMBERSHIP HIGHLIGHT */}

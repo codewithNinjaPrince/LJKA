@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { adminApi } from "../services/adminApi.js";
 import { formatDateOnly } from "../utils/dates.js";
+import { useAdminPortalRefresh } from "../utils/useAdminPortalRefresh.js";
 
 const statuses = ["pending", "in_review", "approved", "rejected", "closed"];
 
@@ -25,6 +26,7 @@ export default function ClaimsReview({ token }) {
     const timer = setTimeout(load, 250);
     return () => clearTimeout(timer);
   }, [load]);
+  useAdminPortalRefresh(load);
 
   const update = async (id, changes) => {
     try {

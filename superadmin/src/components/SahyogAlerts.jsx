@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
 import { adminApi } from "../services/adminApi.js";
+import { useAdminPortalRefresh } from "../utils/useAdminPortalRefresh.js";
 
 const emptyAlert = { title: "", message: "", isActive: true };
 
@@ -21,6 +22,7 @@ export default function SahyogAlerts({ token, canCreate, canUpdate, canDelete })
   }, [token]);
 
   useEffect(() => { load(); }, [load]);
+  useAdminPortalRefresh(load);
 
   const save = async (event) => {
     event.preventDefault();

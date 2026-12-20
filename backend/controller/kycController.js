@@ -5,7 +5,7 @@ import ReferralCode from "../models/referralCodeModel.js";
 import { getMembershipExpiryAt } from "../utils/membershipExpiry.js";
 import { ensureLegacyReferralCodes } from "../utils/legacyReferrals.js";
 import { getReferralBenefit } from "../utils/referralBenefits.js";
-import { sendWelcomeMessageOnce } from "../utils/whatsappWelcomeMessage.js";
+import { sendKycPaymentPendingMessageOnce } from "../utils/whatsappMessage.js";
 
 const submitKYC = async (req, res) => {
     try {
@@ -40,7 +40,7 @@ const submitKYC = async (req, res) => {
         if (whatsappConsent !== true) {
             return res.status(400).json({
                 success: false,
-                message: "Please consent to receive the LJKA WhatsApp welcome message",
+                message: "Please consent to receive LJKA WhatsApp payment updates",
             });
         }
 
@@ -474,7 +474,10 @@ const submitKYC = async (req, res) => {
 
         // The notification does not affect KYC completion. It is attempted
         // only once, after the completed member record is safely stored.
-        await sendWelcomeMessageOnce(user);
+        if (!qualifiesForMembership) {
+            const payableAmount = Math.max(Number(process.env.VYAWASTHA_ANNUAL_AMOUNT || 0) - Number(user.firstVyawasthaDiscountAmount || 0), 0);
+            await sendKycPaymentPendingMessageOnce(user, payableAmount);
+        }
 
         return res.status(200).json({
             success: true,

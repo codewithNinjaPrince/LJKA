@@ -158,6 +158,12 @@ const userSchema = new mongoose.Schema({
   whatsappWelcomeMessageSentAt: { type: Date, default: null },
   whatsappWelcomeMessageId: { type: String, default: "" },
   whatsappWelcomeMessageError: { type: String, default: "" },
+  whatsappKycPaymentPendingStatus: { type: String, enum: ["not_sent", "attempted", "accepted", "failed"], default: "not_sent" },
+  whatsappKycPaymentPendingSentAt: { type: Date, default: null },
+  whatsappKycPaymentPendingError: { type: String, default: "" },
+  whatsappMembershipActivatedStatus: { type: String, enum: ["not_sent", "attempted", "accepted", "failed"], default: "not_sent" },
+  whatsappMembershipActivatedSentAt: { type: Date, default: null },
+  whatsappMembershipActivatedError: { type: String, default: "" },
 
 
 }, { timestamps: true });

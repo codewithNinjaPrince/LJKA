@@ -12,6 +12,7 @@ export const sendWhatsAppTemplate = async ({
   templateName,
   languageCode = "hi",
   namedBodyParameters = [],
+  bodyParameters = [],
 }) => {
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
   const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
@@ -29,14 +30,12 @@ export const sendWhatsAppTemplate = async ({
     template: {
       name: templateName,
       language: { code: languageCode },
-      ...(namedBodyParameters.length > 0 ? {
+      ...((namedBodyParameters.length > 0 || bodyParameters.length > 0) ? {
         components: [{
           type: "body",
-          parameters: namedBodyParameters.map(({ name, value }) => ({
-            type: "text",
-            parameter_name: name,
-            text: String(value),
-          })),
+          parameters: namedBodyParameters.length > 0
+            ? namedBodyParameters.map(({ name, value }) => ({ type: "text", parameter_name: name, text: String(value) }))
+            : bodyParameters.map((value) => ({ type: "text", text: String(value) })),
         }],
       } : {}),
     },

@@ -163,7 +163,7 @@ const KYC_CONTENT = {
       "Please accept the Terms & Conditions and Privacy Policy before submitting KYC.",
 
     whatsappRequired:
-      "Please provide WhatsApp consent to receive your one-time LJKA welcome message.",
+      "Please provide WhatsApp consent to receive LJKA payment updates.",
 
     fullNameRequired: "Full Name is required",
     mobileInvalid: "Please enter a valid mobile number",

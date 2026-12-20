@@ -5,6 +5,8 @@ import React, {
   useEffect,
 } from "react";
 
+import { useLocation } from "react-router-dom";
+
 import { LJKAContext } from "../context/LJKAContext";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -217,6 +219,7 @@ const Login = () => {
     navigate,
     backendUrl,
   } = useContext(LJKAContext);
+  const location = useLocation();
 
   const [identifier, setIdentifier] = useState(
     () =>
@@ -315,7 +318,14 @@ const Login = () => {
 
       toastSuccess(t.welcomeSuccess(name));
 
-      navigate("/user/view-profile", {
+      const requestedPath = location.state?.from?.pathname;
+      const destination = requestedPath === "/user/vyawastha-shulk"
+        ? "/user/vyawastha-shulk"
+        : user?.membershipPaymentStatus !== "paid"
+          ? "/user/vyawastha-shulk"
+          : "/user/view-profile";
+
+      navigate(destination, {
         replace: true,
       });
 

@@ -195,8 +195,12 @@ const PageLoading = () => {
     <div
       className="grid min-h-screen place-items-center bg-[var(--ljka-bg)] text-sm font-medium text-[var(--ljka-muted)]"
       aria-live="polite"
+      role="status"
     >
-      {t.loading}
+      <div className="flex flex-col items-center gap-3">
+        <span className="h-9 w-9 animate-spin rounded-full border-4 border-[var(--ljka-border)] border-t-[var(--ljka-primary)]" />
+        <span>{t.loading}</span>
+      </div>
     </div>
   );
 };
@@ -212,15 +216,15 @@ const AuthRoute = ({ children }) => {
   const location = useLocation();
 
   if (appLoading) {
-    return null;
+    return <PageLoading />;
   }
 
   if (!token) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   if (!user.kycCompleted) {
@@ -254,7 +258,7 @@ const KYCGuard = ({ children }) => {
     useContext(LJKAContext);
 
   if (appLoading) {
-    return null;
+    return <PageLoading />;
   }
 
   if (!token) {
@@ -289,7 +293,7 @@ const BeneficiaryRestrictedRoute = ({ children }) => {
   const { user, appLoading } = useContext(LJKAContext);
 
   if (appLoading) {
-    return null;
+    return <PageLoading />;
   }
 
   return user?.sahyogBeneficiary ? (
@@ -308,7 +312,7 @@ const AuthPageGuard = ({ children }) => {
     useContext(LJKAContext);
 
   if (appLoading) {
-    return null;
+    return <PageLoading />;
   }
 
   if (!token || !user) {

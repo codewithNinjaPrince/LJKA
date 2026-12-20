@@ -47,6 +47,7 @@ const LJKAContextProvider = ({ children }) => {
   const [token, setToken] = useState("");
 
   const [user, setUser] = useState(null);
+  const [profileRevision, setProfileRevision] = useState(0);
 
   const [appLoading, setAppLoading] = useState(true);
   const [sahyogAlert, setSahyogAlert] = useState(null);
@@ -141,6 +142,7 @@ const LJKAContextProvider = ({ children }) => {
       if (data?.success) {
 
         setUser(data.user);
+        setProfileRevision((revision) => revision + 1);
 
         return {
           user: data.user,
@@ -333,6 +335,23 @@ const LJKAContextProvider = ({ children }) => {
     };
   }, [token, navigate, getUserProfile]);
 
+  // Keep a member portal open-state fresh after an administrator verifies a
+  // payment, without making the member manually refresh the browser.
+  useEffect(() => {
+    if (!token) return undefined;
+    const refreshProfileWhenVisible = () => {
+      if (document.visibilityState === "visible") getUserProfile();
+    };
+    const timer = window.setInterval(refreshProfileWhenVisible, 30_000);
+    window.addEventListener("focus", refreshProfileWhenVisible);
+    document.addEventListener("visibilitychange", refreshProfileWhenVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshProfileWhenVisible);
+      document.removeEventListener("visibilitychange", refreshProfileWhenVisible);
+    };
+  }, [token, getUserProfile]);
+
   // Alerts are managed independently of a visitor's session. Refreshing them
   // while the site remains open lets a newly published alert appear without a
   // manual reload, while keeping the request rate intentionally low.
@@ -374,6 +393,7 @@ const LJKAContextProvider = ({ children }) => {
     user,
     setUser,
     getUserProfile,
+    profileRevision,
 
     /* Search */
     search,

@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 
 import { adminApi } from "../../services/adminApi.js";
 import { formatDateOnly } from "../../utils/dates.js";
+import { useAdminPortalRefresh } from "../../utils/useAdminPortalRefresh.js";
 import { PageHeading, StatusBadge } from "./SahyogUi.jsx";
 
 const upper = (value, fallback = "—") => String(value ?? "").trim().toUpperCase() || fallback;
@@ -25,9 +26,17 @@ export default function SahyogDetails({ token, admin, root }) {
   const navigate = useNavigate();
   const [item, setItem] = useState(null);
 
-  useEffect(() => {
-    adminApi(token).get(`/sahyog/${id}`).then((response) => setItem(upperVisibleSahyog(response.data.sahyog))).catch((error) => toast.error(error.response?.data?.message || "Could not load Sahyog case"));
+  const load = useCallback(async () => {
+    try {
+      const response = await adminApi(token).get(`/sahyog/${id}`);
+      setItem(upperVisibleSahyog(response.data.sahyog));
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not load Sahyog case");
+    }
   }, [id, token]);
+
+  useEffect(() => { load(); }, [load]);
+  useAdminPortalRefresh(load);
 
   if (!item) return <p className="py-12 text-center text-slate-500">Loading Sahyog case…</p>;
 

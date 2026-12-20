@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { adminApi } from "../../services/adminApi.js";
+import { useAdminPortalRefresh } from "../../utils/useAdminPortalRefresh.js";
 import { LoadingButton, PageHeading, StatusBadge } from "./SahyogUi.jsx";
 
 const money = (amount) => `₹${Number(amount || 0).toLocaleString("en-IN")}`;
@@ -14,6 +15,7 @@ export default function SahyogCases({ token, admin }) {
   const [search, setSearch] = useState(""); const [status, setStatus] = useState(""); const [changingId, setChangingId] = useState("");
   const load = useCallback(async () => { setIsLoading(true); try { const response = await adminApi(token).get("/sahyog", { params: { search, status } }); setCases(response.data.cases || []); } catch (error) { toast.error(error.response?.data?.message || "Could not load Sahyog cases"); } finally { setIsLoading(false); } }, [search, status, token]);
   useEffect(() => { load(); }, [load]);
+  useAdminPortalRefresh(load);
   const disable = async (item) => { if (!window.confirm(`Disable the Sahyog case for ${item.memberId?.fullName || "this member"}? Donations are preserved.`)) return; setChangingId(item._id); try { await adminApi(token).delete(`/sahyog/${item._id}`); toast.success("Sahyog case disabled"); await load(); } catch (error) { toast.error(error.response?.data?.message || "Could not disable Sahyog case"); } finally { setChangingId(""); } };
 
   return <>

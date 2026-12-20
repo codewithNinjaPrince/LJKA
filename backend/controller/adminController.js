@@ -10,6 +10,8 @@ import AuditLog from "../models/auditLogModel.js";
 import Contact from "../models/contactModel.js";
 import SahyogAlert from "../models/sahyogAlert.js";
 import Claim from "../models/claimModel.js";
+import WhatsAppMessageLog from "../models/whatsAppMessageLogModel.js";
+import { retryWhatsAppMessageLog } from "../utils/whatsappMessage.js";
 
 import { audit } from "../utils/audit.js";
 import generateMemberId from "../utils/generateMemberId.js";
@@ -81,6 +83,7 @@ export const MODULES = [
         label: "Vywastha Payments",
         actions: ["view", "approve", "reject"]
     },
+    { key: "whatsapp-logs", label: "WhatsApp Message Logs", actions: ["view"] },
 ];
 
 
@@ -887,6 +890,35 @@ export const listActivity = async (
     });
 };
 
+export const listWhatsAppMessageLogs = async (req, res) => {
+    const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 100, 1), 200);
+    const status = String(req.query.status || "").trim();
+    const filter = ["requested", "accepted", "failed", "rejected"].includes(status) ? { status } : {};
+    const records = await WhatsAppMessageLog.find(filter).sort({ createdAt: -1 }).limit(limit).populate("userId", "mobile").lean();
+    const logs = records.map(({ userId, ...log }) => ({ ...log, recipientNumber: req.admin.role === "superadmin" ? userId?.mobile || "" : undefined }));
+    return res.json({ success: true, logs });
+};
+
+export const rejectWhatsAppMessageLog = async (req, res) => {
+    const log = await WhatsAppMessageLog.findOneAndUpdate({ _id: req.params.id, status: { $in: ["requested", "failed"] } }, { $set: { status: "rejected", rejectedAt: new Date(), rejectedBy: req.admin._id } }, { new: true });
+    if (!log) return res.status(409).json({ success: false, message: "Only requested or failed messages can be rejected" });
+    return res.json({ success: true, log });
+};
+
+export const retryWhatsAppLog = async (req, res) => {
+    const log = await WhatsAppMessageLog.findOne({ _id: req.params.id, status: "failed" });
+    if (!log) return res.status(409).json({ success: false, message: "Only failed messages can be sent again" });
+    try { await retryWhatsAppMessageLog(log); return res.json({ success: true, message: "Message was submitted to WhatsApp again" }); }
+    catch (error) { return res.status(error.status || 502).json({ success: false, message: error.message || "Unable to resend the message" }); }
+};
+
+export const retryAllFailedWhatsAppLogs = async (req, res) => {
+    const logs = await WhatsAppMessageLog.find({ status: "failed" }).sort({ createdAt: 1 }).limit(200);
+    let accepted = 0; let failed = 0;
+    for (const log of logs) { try { await retryWhatsAppMessageLog(log); accepted++; } catch { failed++; } }
+    return res.json({ success: true, accepted, failed, total: logs.length });
+};
+
 
 /* -------------------------------------------------------------------------- */
 /* MANAGED MEMBERS                                                            */
@@ -1114,7 +1146,9 @@ export const createManagedMember = async (
             kycCompleted: true,
             kycCompletedAt: now,
             membershipStartDate: now,
-            membershipExpiresAt: qualifiesForMembership ? getMembershipExpiryAt(now) : new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000),
+            membershipExpiresAt: qualifiesForMembership
+                ? getMembershipExpiryAt(now)
+                : new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000),
             membershipStatus: qualifiesForMembership ? "active" : "pending",
             membershipPaymentStatus: qualifiesForMembership ? "paid" : "pending",
             firstVyawasthaShulkWaived: qualifiesForMembership,
@@ -1239,7 +1273,7 @@ export const updateManagedMember = async (
         changes.kycCompleted = true;
         changes.kycCompletedAt = now;
         changes.membershipStartDate = existing.membershipStartDate || now;
-        changes.membershipExpiresAt = existing.membershipExpiresAt || new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
+        changes.membershipExpiresAt = existing.membershipExpiresAt || getMembershipExpiryAt(changes.membershipStartDate);
         changes.kycConsentAcceptedAt = existing.kycConsentAcceptedAt || now;
         if (!existing.memberId) {
             changes.memberId = await generateMemberId({

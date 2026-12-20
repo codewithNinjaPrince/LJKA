@@ -4,6 +4,7 @@ import cloudinary from "../config/cloudinary.js";
 import User from "../models/userModel.js";
 import VyawasthaPayment from "../models/vyawasthaPaymentModel.js";
 import { getMembershipExpiryAt } from "../utils/membershipExpiry.js";
+import { sendMembershipActivatedMessageOnce } from "../utils/whatsappMessage.js";
 
 // ============================================================
 // CONFIGURATION
@@ -611,9 +612,8 @@ export const verifyVyawasthaPayment = async (
     // --------------------------------------------------------
 
     const verifiedAt = new Date();
-    // The member's payment date determines the membership term. This means a
-    // UTR submitted during the launch period retains the 18 Oct 2027 expiry
-    // even if an administrator verifies it shortly afterwards.
+    // The member's payment date determines the membership term, even if an
+    // administrator verifies it later.
     const membershipExpiresAt = getMembershipExpiryAt(payment.createdAt);
 
     payment.paymentStatus = "verified";
@@ -629,13 +629,17 @@ export const verifyVyawasthaPayment = async (
 
     user.membershipPaymentStatus = "paid";
     user.membershipStatus = "active";
-    user.membershipStartDate = verifiedAt;
+    // The payment date is the member's start date. Approval enables access,
+    // but does not move the membership term forward while awaiting review.
+    user.membershipStartDate = payment.createdAt;
     user.membershipExpiresAt = membershipExpiresAt;
     if (payment.referralDiscountAmount > 0 && !user.firstVyawasthaDiscountConsumedAt) {
       user.firstVyawasthaDiscountConsumedAt = verifiedAt;
     }
 
     await user.save();
+
+    await sendMembershipActivatedMessageOnce(user, payment.amount);
 
     return res.json({
       success: true,
