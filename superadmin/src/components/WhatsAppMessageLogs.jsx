@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { adminApi } from "../services/adminApi";
-import { useAdminPortalRefresh } from "../utils/useAdminPortalRefresh.js";
 
 // ======================================================
 // STATUS STYLES
@@ -80,7 +79,6 @@ export default function WhatsAppMessageLogs({ token }) {
   useEffect(() => {
     load();
   }, [load]);
-  useAdminPortalRefresh(load);
 
   // ====================================================
   // RETRY OR REJECT MESSAGE

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { adminApi } from "../services/adminApi.js";
-import { useAdminPortalRefresh } from "../utils/useAdminPortalRefresh.js";
 
 const emptyForm = {
   code: "",
@@ -94,7 +93,6 @@ export default function ReferralCodes({ token }) {
 
     return () => clearTimeout(timer);
   }, [load]);
-  useAdminPortalRefresh(load);
 
   // -----------------------------
   // Load Members

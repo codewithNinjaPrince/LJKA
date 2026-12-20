@@ -30,10 +30,6 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "react-toastify";
-import {
-  ADMIN_PORTAL_REFRESH_EVENT,
-  useAdminPortalRefresh,
-} from "../utils/useAdminPortalRefresh.js";
 import AdminManagement, { Rights } from "../components/AdminManagement.jsx";
 import MemberManagement from "../components/MemberManagement.jsx";
 import MemberUpdateRequests from "../components/member-update-requests/MemberUpdateRequests.jsx";
@@ -126,27 +122,6 @@ function AdminShell() {
 
   useEffect(() => {
     refresh();
-  }, [refresh]);
-
-  useEffect(() => {
-    const refreshVisiblePortal = () => {
-      if (document.visibilityState !== "visible") return;
-      window.dispatchEvent(new Event(ADMIN_PORTAL_REFRESH_EVENT));
-      refresh();
-    };
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
-        window.dispatchEvent(new Event(ADMIN_PORTAL_REFRESH_EVENT));
-      }
-    }, 30_000);
-
-    window.addEventListener("focus", refreshVisiblePortal);
-    document.addEventListener("visibilitychange", refreshVisiblePortal);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", refreshVisiblePortal);
-      document.removeEventListener("visibilitychange", refreshVisiblePortal);
-    };
   }, [refresh]);
 
   if (!token) {
@@ -477,7 +452,6 @@ function Dashboard({ token, isSuper }) {
   }, [token]);
 
   useEffect(() => { load(); }, [load]);
-  useAdminPortalRefresh(load);
 
   if (!data) {
     return <div>Loading dashboard…</div>;
@@ -1216,7 +1190,6 @@ function ActivityLog({ token }) {
   }, [token]);
 
   useEffect(() => { load(); }, [load]);
-  useAdminPortalRefresh(load);
 
   return (
     <>

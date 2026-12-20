@@ -3,7 +3,6 @@ import { Download, Plus, RefreshCw, X } from "lucide-react";
 import { toast } from "react-toastify";
 import locationData from "@indiaLocations";
 import { adminApi } from "../services/adminApi.js";
-import { useAdminPortalRefresh } from "../utils/useAdminPortalRefresh.js";
 import { dateInputValue } from "../utils/dates.js";
 import { upper } from "../utils/displayText.js";
 
@@ -156,7 +155,6 @@ export default function MemberManagement({ token, canCreate, canUpdate, canExpor
 
     return () => clearTimeout(timer);
   }, [load, reloadKey]);
-  useAdminPortalRefresh(load);
 
   const updateFilter = (key, value) => {
     const updatedFilters = {
