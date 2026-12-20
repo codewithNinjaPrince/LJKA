@@ -14,9 +14,9 @@ export const LanguageProvider = ({ children }) => {
 
       return savedLanguage === "en" || savedLanguage === "hi"
         ? savedLanguage
-        : "hi";
+        : "en"; // Default language: English
     } catch {
-      return "hi";
+      return "en"; // Default language: English
     }
   });
 
