@@ -32,6 +32,7 @@ import {
 import { toast } from "react-toastify";
 import AdminManagement, { Rights } from "../components/AdminManagement.jsx";
 import MemberManagement from "../components/MemberManagement.jsx";
+import RefreshButton from "../components/RefreshButton.jsx";
 import MemberUpdateRequests from "../components/member-update-requests/MemberUpdateRequests.jsx";
 import ReferralCodes from "../components/ReferralCodes.jsx";
 import ClaimsReview from "../components/ClaimsReview.jsx";
@@ -473,6 +474,7 @@ function Dashboard({ token, isSuper }) {
             : "Admin Dashboard"
         }
         subtitle="Live values from the LJKA database."
+        action={<RefreshButton onRefresh={load} />}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -1196,6 +1198,7 @@ function ActivityLog({ token }) {
       <PageTitle
         title="Activity Logs"
         subtitle="Security-sensitive changes and administrative events."
+        action={<RefreshButton onRefresh={load} />}
       />
 
       <div className="rounded-xl border bg-white">

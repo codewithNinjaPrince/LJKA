@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FaSearch } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { adminApi } from "../../services/adminApi.js";
+import RefreshButton from "../RefreshButton.jsx";
 import { LoadingButton, StatusBadge } from "../sahyog/SahyogUi.jsx";
 
 const labels = {
@@ -124,8 +125,8 @@ export default function MemberUpdateRequests({
   // Load Requests
   // ---------------------------------------
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  const load = useCallback(async (showLoading = true) => {
+    if (showLoading) setIsLoading(true);
 
     try {
       const response = await adminApi(token).get(
@@ -139,7 +140,7 @@ export default function MemberUpdateRequests({
         "Could not load member update requests"
       );
     } finally {
-      setIsLoading(false);
+      if (showLoading) setIsLoading(false);
     }
   }, [token]);
 
@@ -308,14 +309,17 @@ export default function MemberUpdateRequests({
             </div>
           </div>
 
-          <div className="rounded-lg bg-amber-50 px-4 py-2">
-            <span className="text-xs font-medium uppercase tracking-wide text-amber-400">
-              Total Requests
-            </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <RefreshButton onRefresh={() => load(false)} />
+            <div className="rounded-lg bg-amber-50 px-4 py-2">
+              <span className="text-xs font-medium uppercase tracking-wide text-amber-400">
+                Total Requests
+              </span>
 
-            <p className="mt-0.5 text-lg font-bold text-amber-800">
-              {requests.length}
-            </p>
+              <p className="mt-0.5 text-lg font-bold text-amber-800">
+                {requests.length}
+              </p>
+            </div>
           </div>
 
           {/* Search */}

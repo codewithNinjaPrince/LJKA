@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { adminApi } from "../services/adminApi.js";
 import { formatDateOnly } from "../utils/dates.js";
+import RefreshButton from "./RefreshButton.jsx";
 
 const statuses = ["pending", "in_review", "approved", "rejected", "closed"];
 
@@ -38,9 +39,12 @@ export default function ClaimsReview({ token }) {
   };
 
   return <>
-    <div className="mb-7">
-      <h2 className="text-2xl font-bold text-[#5a0615]">Member Claims</h2>
-      <p className="mt-1 text-sm text-slate-500">Review death-assistance claims submitted by members.</p>
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 className="text-2xl font-bold text-[#5a0615]">Member Claims</h2>
+        <p className="mt-1 text-sm text-slate-500">Review death-assistance claims submitted by members.</p>
+      </div>
+      <RefreshButton onRefresh={load} />
     </div>
     <div className="mb-5 flex flex-wrap gap-3">
       <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search claim ID, late member or claimant" className="w-full max-w-xl rounded-lg border bg-white p-3" />

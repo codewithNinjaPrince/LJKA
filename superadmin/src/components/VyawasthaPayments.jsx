@@ -3,6 +3,7 @@ import { toast } from "react-toastify";
 
 import { adminApi } from "../services/adminApi.js";
 import { LoadingButton, StatusBadge } from "./sahyog/SahyogUi.jsx";
+import RefreshButton from "./RefreshButton.jsx";
 
 const money = (amount) => `₹${Number(amount || 0).toLocaleString("en-IN")}`;
 
@@ -77,6 +78,7 @@ export default function VyawasthaPayments({ token, canApprove, canReject }) {
         <select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-lg border bg-white px-3 py-2.5 text-sm">
           <option value="pending">Pending</option><option value="verified">Accepted</option><option value="rejected">Rejected</option><option value="">All statuses</option>
         </select>
+        <RefreshButton onRefresh={load} loading={isLoading} />
       </div>
     </div>
 

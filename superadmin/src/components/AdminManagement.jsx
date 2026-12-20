@@ -7,6 +7,7 @@ import AdminCreateModal from "./admin-management/AdminCreateModal.jsx";
 import AdminTable from "./admin-management/AdminTable.jsx";
 import RightsEditor from "./admin-management/RightsEditor.jsx";
 import { PageTitle } from "./admin-management/ui.jsx";
+import RefreshButton from "./RefreshButton.jsx";
 
 const initialForm = { fullName: "", email: "", mobile: "", username: "", password: "" };
 
@@ -76,7 +77,12 @@ function AdminManagement({ token }) {
       <PageTitle
         title="Admin Management"
         subtitle="New administrators are active immediately and do not require KYC."
-        action={<button onClick={() => setIsCreateOpen(true)} className="rounded-lg bg-[#78081c] px-4 py-2 text-sm font-semibold text-white">Create Admin</button>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <RefreshButton onRefresh={loadAdmins} loading={isLoading} />
+            <button onClick={() => setIsCreateOpen(true)} className="rounded-lg bg-[#78081c] px-4 py-2 text-sm font-semibold text-white">Create Admin</button>
+          </div>
+        }
       />
       <AdminTable admins={admins} isLoading={isLoading} onOpenRights={(admin) => navigate(`${root}/admins/${admin._id}/rights`)} onChangeStatus={updateStatus} onDelete={deleteAdmin} />
       <AdminCreateModal isOpen={isCreateOpen} form={form} isCreating={isCreating} onChange={setForm} onClose={() => setIsCreateOpen(false)} onSubmit={createAdmin} />

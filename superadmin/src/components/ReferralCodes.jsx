@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { adminApi } from "../services/adminApi.js";
+import RefreshButton from "./RefreshButton.jsx";
 
 const emptyForm = {
   code: "",
@@ -341,14 +342,17 @@ export default function ReferralCodes({ token }) {
     <>
       {/* PAGE HEADER */}
 
-      <div className="mb-7">
-        <h2 className="text-2xl font-bold text-[#5a0615]">
-          REFERRAL CODES
-        </h2>
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-[#5a0615]">
+            REFERRAL CODES
+          </h2>
 
-        <p className="mt-1 text-sm text-slate-500">
-          Create codes and see which members registered with each code.
-        </p>
+          <p className="mt-1 text-sm text-slate-500">
+            Create codes and see which members registered with each code.
+          </p>
+        </div>
+        <RefreshButton onRefresh={load} />
       </div>
 
       {/* FORM */}

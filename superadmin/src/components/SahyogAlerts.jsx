@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
 import { adminApi } from "../services/adminApi.js";
+import RefreshButton from "./RefreshButton.jsx";
 
 const emptyAlert = { title: "", message: "", isActive: true };
 
@@ -64,7 +65,7 @@ export default function SahyogAlerts({ token, canCreate, canUpdate, canDelete })
   };
 
   return <>
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-2xl font-bold text-[#5a0615]">Sahyog Alerts</h2><p className="mt-1 text-sm text-slate-500">Create and manage the notices shown to members.</p></div></div>
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-2xl font-bold text-[#5a0615]">Sahyog Alerts</h2><p className="mt-1 text-sm text-slate-500">Create and manage the notices shown to members.</p></div><RefreshButton onRefresh={load} /></div>
 
     {(canCreate || (editingId && canUpdate)) && <form onSubmit={save} className="mb-6 rounded-xl border bg-white p-5 shadow-sm"><h3 className="font-bold text-[#5a0615]">{editingId ? "Edit alert" : "New alert"}</h3><div className="mt-4 grid gap-4"><label>Title<input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className="mt-1 w-full rounded-lg border p-3" /></label><label>Message<textarea required value={form.message} onChange={(event) => setForm({ ...form, message: event.target.value })} className="mt-1 min-h-28 w-full rounded-lg border p-3" /></label><label className="flex items-center gap-2"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} />Show this alert to members</label></div><div className="mt-5 flex flex-wrap gap-3"><button disabled={isSaving} className="rounded-lg bg-[#78081c] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{isSaving ? "Saving…" : editingId ? "Save changes" : "Create alert"}</button>{editingId && <button type="button" onClick={() => { setEditingId(null); setForm(emptyAlert); }} className="rounded-lg border px-4 py-2.5 text-sm font-semibold">Cancel</button>}</div></form>}
 

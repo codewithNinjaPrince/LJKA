@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
 import { adminApi } from "../services/adminApi.js";
+import RefreshButton from "./RefreshButton.jsx";
 
 const statusOptions = ["new", "read", "in_progress", "resolved"];
 
@@ -56,7 +57,7 @@ export default function ContactMessages({ token, isSuperadmin, canUpdate }) {
   };
 
   return <>
-    <div className="mb-7"><h2 className="text-2xl font-bold text-[#5a0615]">Contact Messages</h2><p className="mt-1 text-sm text-slate-500">{isSuperadmin ? "Review every message and assign it to an administrator when follow-up is needed." : "All contact messages submitted from the website."}</p></div>
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-2xl font-bold text-[#5a0615]">Contact Messages</h2><p className="mt-1 text-sm text-slate-500">{isSuperadmin ? "Review every message and assign it to an administrator when follow-up is needed." : "All contact messages submitted from the website."}</p></div><RefreshButton onRefresh={load} /></div>
     <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search sender, contact detail, subject or message" className="mb-5 w-full max-w-xl rounded-lg border bg-white p-3" />
     <div className="grid gap-4 xl:grid-cols-2">{contacts.map((contact) => <article key={contact._id} className="rounded-xl border bg-white p-5 shadow-sm"><div className="flex items-start justify-between gap-4"><div><h3 className="font-bold text-[#5a0615]">{contact.name}</h3><p className="mt-1 break-all text-sm text-slate-500">{contact.email || contact.phone || "No contact detail"}</p></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold uppercase text-slate-700">{String(contact.status || "new").replace("_", " ")}</span></div><p className="mt-4 font-semibold text-slate-700">{contact.subject}</p><p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">{contact.message}</p><p className="mt-3 text-xs text-slate-400">Received {contact.createdAt ? new Date(contact.createdAt).toLocaleString("en-IN") : "—"}</p>{contact.assignedTo?.fullName && <p className="mt-1 text-xs text-slate-500">Assigned to {contact.assignedTo.fullName}</p>}<div className="mt-5 flex flex-wrap gap-4 border-t pt-4"><button onClick={() => { setSelected(contact); if (canUpdate && contact.status === "new") update(contact._id, { status: "read" }); }} className="font-semibold text-[#78081c]">View</button>{canUpdate && <select value={contact.status || "new"} onChange={(event) => update(contact._id, { status: event.target.value })} className="rounded border px-2 py-1 text-sm">{statusOptions.map((status) => <option key={status} value={status}>{status.replace("_", " ")}</option>)}</select>}{isSuperadmin && <button onClick={() => remove(contact._id)} className="font-semibold text-rose-700">Delete</button>}</div></article>)}</div>
     {!contacts.length && <p className="rounded-xl border bg-white p-8 text-center text-slate-500">No contact messages found.</p>}
